@@ -3,3 +3,16 @@ node_modules/
 dist/
 *.tsbuildinfo
 *.log
+
+# Secrets & local tooling (never commit)
+.claude/
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.p8
+*.pfx
+*.jks
+*.provisionprofile
+keychain-password
