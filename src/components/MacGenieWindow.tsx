@@ -11,6 +11,7 @@ interface MacGenieWindowProps {
   dockYFrac?: number;
   /** Optional click handler when user clicks on the window surface */
   onClick?: () => void;
+  ariaLabel?: string;
   className?: string;
 }
 
@@ -244,6 +245,7 @@ export function MacGenieWindow({
   targetXFrac = 0.5,
   dockYFrac,
   onClick,
+  ariaLabel,
   className = '',
 }: MacGenieWindowProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -483,7 +485,7 @@ export function MacGenieWindow({
       className={`mac-genie-canvas ${className}`}
       onClick={onClick}
       role="img"
-      aria-label={`${appName} — ${minimized ? 'свёрнуто в Dock' : 'открыто'}`}
+      aria-label={ariaLabel ?? `${appName} — ${minimized ? 'minimized' : 'open'}`}
     />
   );
 }

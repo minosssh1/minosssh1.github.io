@@ -1,117 +1,149 @@
 import { useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
-import { DOCKFLOW_META, LOCALES, MIDDLE_CLICK_ACTIONS, type MiddleClickAction } from '../data/dockflowData';
+import { DOCKFLOW_META, MIDDLE_CLICK_ACTIONS, type MiddleClickAction } from '../data/dockflowData';
+import { useI18n } from '../i18n/I18nContext';
+import { LOCALE_LIST } from '../i18n/translations';
 
-const DOCK_DEMO_APPS = [
-  { name: 'Finder', icon: './assets/icons/finder.png' },
-  { name: 'Safari', icon: './assets/icons/safari.png' },
-  { name: 'Terminal', icon: './assets/icons/terminal.png' },
-  { name: 'Заметки', icon: './assets/icons/notes.png' },
+type DemoAppId = 'finder' | 'safari' | 'terminal' | 'notes';
+
+const DOCK_DEMO_APPS: { id: DemoAppId; icon: string }[] = [
+  { id: 'finder', icon: './assets/icons/finder.png' },
+  { id: 'safari', icon: './assets/icons/safari.png' },
+  { id: 'terminal', icon: './assets/icons/terminal.png' },
+  { id: 'notes', icon: './assets/icons/notes.png' },
 ];
 
+type ToastState =
+  | { kind: 'initial' }
+  | { kind: 'selected'; actionId: MiddleClickAction }
+  | { kind: 'fired'; appId: DemoAppId; actionId: MiddleClickAction };
+
 export function ControlsSection() {
+  const { locale, setLocale, t } = useI18n();
   const [action, setAction] = useState<MiddleClickAction>('newWindow');
-  const [toast, setToast] = useState<string>('Нажмите на любую иконку, чтобы проверить действие');
-  const [localeIdx, setLocaleIdx] = useState(0);
+  const [toastState, setToastState] = useState<ToastState>({ kind: 'initial' });
   const [popTab, setPopTab] = useState<'rules' | 'excl' | 'sys'>('rules');
   const [popToggles, setPopToggles] = useState([true, true, false]);
 
-  const activeAction = MIDDLE_CLICK_ACTIONS.find((a) => a.id === action)!;
-  const activeLocale = LOCALES[localeIdx];
+  const activeMeta = MIDDLE_CLICK_ACTIONS.find((a) => a.id === action)!;
+  const activeLocaleEntry = LOCALE_LIST.find((l) => l.id === locale)!;
 
-  const fireMiddleClick = (appName: string) => {
-    setToast(`${appName} → ${activeAction.title} (${activeAction.shortcut})`);
+  const getAppName = (id: DemoAppId) => {
+    switch (id) {
+      case 'finder':
+        return 'Finder';
+      case 'safari':
+        return 'Safari';
+      case 'terminal':
+        return 'Terminal';
+      case 'notes':
+        return t.controls.notesName;
+    }
+  };
+
+  const renderToastText = () => {
+    if (toastState.kind === 'initial') return t.controls.midclickInitialToast;
+    const actText = t.controls.actions[toastState.actionId];
+    const meta = MIDDLE_CLICK_ACTIONS.find((a) => a.id === toastState.actionId)!;
+    if (toastState.kind === 'selected') {
+      return `${t.controls.midclickSelectedPrefix}: ${actText.title} (${meta.shortcut})`;
+    }
+    return `${getAppName(toastState.appId)} → ${actText.title} (${meta.shortcut})`;
   };
 
   return (
     <section id="controls" className="section-controls">
       <div className="site-container">
         <h2 className="section-heading reveal">
-          Настройте <strong>каждый клик</strong>
+          {t.controls.headingBefore}
+          <strong>{t.controls.headingStrong}</strong>
           <br />
-          под себя.
+          {t.controls.headingLine2}
         </h2>
 
         {/* Wide card: Middle-click Dock + glass action stack */}
         <div className="controls-wide reveal">
           <div className="midclick-dock-box">
             <div>
-              <strong style={{ fontSize: 18 }}>Клик колёсиком по иконке в Dock</strong>
+              <strong style={{ fontSize: 18 }}>{t.controls.midclickTitle}</strong>
               <p style={{ margin: '6px 0 0', fontSize: 14, color: 'rgba(255,255,255,0.55)' }}>
-                Выберите действие справа и нажмите на приложение ниже.
+                {t.controls.midclickDesc}
               </p>
             </div>
 
             <div className="midclick-icons">
               {DOCK_DEMO_APPS.map((app) => (
                 <button
-                  key={app.name}
+                  key={app.id}
                   type="button"
                   className="midclick-icon-btn"
-                  onClick={() => fireMiddleClick(app.name)}
+                  onClick={() => setToastState({ kind: 'fired', appId: app.id, actionId: action })}
                   onAuxClick={(e) => {
                     if (e.button === 1) {
                       e.preventDefault();
-                      fireMiddleClick(app.name);
+                      setToastState({ kind: 'fired', appId: app.id, actionId: action });
                     }
                   }}
                 >
                   <img src={app.icon} alt="" width={44} height={44} loading="lazy" decoding="async" />
-                  <span>{app.name}</span>
+                  <span>{getAppName(app.id)}</span>
                 </button>
               ))}
             </div>
 
             <div className="midclick-toast" role="status" aria-live="polite">
-              <span>{toast}</span>
-              <span className="keycap-badge">{activeAction.shortcut}</span>
+              <span>{renderToastText()}</span>
+              <span className="keycap-badge">{activeMeta.shortcut}</span>
             </div>
           </div>
 
           <div className="glass-stack">
-            {MIDDLE_CLICK_ACTIONS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`glass-row-btn ${action === item.id ? 'is-active' : ''}`}
-                onClick={() => {
-                  setAction(item.id);
-                  setToast(`Выбрано: ${item.title} (${item.shortcut})`);
-                }}
-              >
-                <div>
-                  <strong>{item.title}</strong>
-                  <span>{item.desc}</span>
-                </div>
-                <span className="keycap-badge">{item.shortcut}</span>
-              </button>
-            ))}
+            {MIDDLE_CLICK_ACTIONS.map((item) => {
+              const itemText = t.controls.actions[item.id];
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`glass-row-btn ${action === item.id ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setAction(item.id);
+                    setToastState({ kind: 'selected', actionId: item.id });
+                  }}
+                >
+                  <div>
+                    <strong>{itemText.title}</strong>
+                    <span>{itemText.desc}</span>
+                  </div>
+                  <span className="keycap-badge">{item.shortcut}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* 2-column subgrid: 4-language live switcher + fully translated menu-bar popover */}
+        {/* 2-column subgrid: 4-language live switcher synced with whole site */}
         <div className="controls-subgrid">
           <div className="sub-card reveal">
             <div>
               <h3 style={{ margin: '0 0 8px', fontSize: 22, letterSpacing: '-0.02em' }}>
-                4 языка и обновления в приложении
+                {t.controls.langsTitle}
               </h3>
               <p style={{ margin: 0, fontSize: 14.5, color: 'rgba(255,255,255,0.55)', lineHeight: 1.5 }}>
-                Интерфейс автоматически подстраивается под систему. Попробуйте переключить язык — панель справа обновится целиком.
+                {t.controls.langsDesc}
               </p>
             </div>
 
-            <div className="locale-pills" role="tablist" aria-label="Язык интерфейса">
-              {LOCALES.map((loc, idx) => (
+            <div className="locale-pills" role="tablist" aria-label={t.controls.langTabsAria}>
+              {LOCALE_LIST.map((loc) => (
                 <button
                   key={loc.id}
                   type="button"
                   role="tab"
-                  aria-selected={localeIdx === idx}
-                  className={`locale-btn ${localeIdx === idx ? 'is-active' : ''}`}
-                  onClick={() => setLocaleIdx(idx)}
+                  aria-selected={locale === loc.id}
+                  className={`locale-btn ${locale === loc.id ? 'is-active' : ''}`}
+                  onClick={() => setLocale(loc.id)}
                 >
-                  {loc.label}
+                  {loc.nativeName}
                 </button>
               ))}
             </div>
@@ -119,8 +151,8 @@ export function ControlsSection() {
             <div className="ota-status-card">
               <CheckCircle2 size={18} aria-hidden="true" />
               <div>
-                <strong>Автопроверка релизов GitHub</strong>
-                <span>Установлена актуальная версия v{DOCKFLOW_META.version} · с проверкой подписи</span>
+                <strong>{t.controls.otaTitle}</strong>
+                <span>{t.controls.otaSubtitle.replace('{version}', DOCKFLOW_META.version)}</span>
               </div>
             </div>
           </div>
@@ -128,10 +160,10 @@ export function ControlsSection() {
           <div className="sub-card reveal reveal-d1">
             <div>
               <h3 style={{ margin: '0 0 8px', fontSize: 22, letterSpacing: '-0.02em' }}>
-                Панель в строке меню
+                {t.controls.popoverTitle}
               </h3>
               <p style={{ margin: 0, fontSize: 14.5, color: 'rgba(255,255,255,0.55)', lineHeight: 1.5 }}>
-                Все правила всегда под рукой — переключение без перезапуска приложения.
+                {t.controls.popoverDesc}
               </p>
             </div>
 
@@ -149,28 +181,32 @@ export function ControlsSection() {
                     className={`popover-tab ${popTab === 'rules' ? 'is-active' : ''}`}
                     onClick={() => setPopTab('rules')}
                   >
-                    {activeLocale.tabs[0]}
+                    {t.controls.popover.tabs[0]}
                   </button>
                   <button
                     type="button"
                     className={`popover-tab ${popTab === 'excl' ? 'is-active' : ''}`}
                     onClick={() => setPopTab('excl')}
                   >
-                    {activeLocale.tabs[1]}
+                    {t.controls.popover.tabs[1]}
                   </button>
                   <button
                     type="button"
                     className={`popover-tab ${popTab === 'sys' ? 'is-active' : ''}`}
                     onClick={() => setPopTab('sys')}
                   >
-                    {activeLocale.tabs[2]}
+                    {t.controls.popover.tabs[2]}
                   </button>
                 </div>
               </div>
 
               {popTab === 'rules' &&
-                [activeLocale.row1, activeLocale.row2, activeLocale.row3].map((label, idx) => (
-                  <div className="mini-toggle-row" key={label}>
+                [
+                  t.controls.popover.row1,
+                  t.controls.popover.row2,
+                  t.controls.popover.row3,
+                ].map((label, idx) => (
+                  <div className="mini-toggle-row" key={idx}>
                     <span>{label}</span>
                     <button
                       type="button"
@@ -188,15 +224,15 @@ export function ControlsSection() {
                 <>
                   <div className="mini-toggle-row">
                     <span>Telegram</span>
-                    <span className="keycap-badge">{activeLocale.exclStatus}</span>
+                    <span className="keycap-badge">{t.controls.popover.exclStatus}</span>
                   </div>
                   <div className="mini-toggle-row">
                     <span>Discord</span>
-                    <span className="keycap-badge">{activeLocale.exclStatus}</span>
+                    <span className="keycap-badge">{t.controls.popover.exclStatus}</span>
                   </div>
                   <div className="mini-toggle-row">
                     <span>Spotify</span>
-                    <span className="keycap-badge">{activeLocale.exclStatus}</span>
+                    <span className="keycap-badge">{t.controls.popover.exclStatus}</span>
                   </div>
                 </>
               )}
@@ -204,15 +240,15 @@ export function ControlsSection() {
               {popTab === 'sys' && (
                 <>
                   <div className="mini-toggle-row">
-                    <span>{activeLocale.sysAxLabel}</span>
-                    <span className="keycap-badge">{activeLocale.sysAxState}</span>
+                    <span>{t.controls.popover.sysAxLabel}</span>
+                    <span className="keycap-badge">{t.controls.popover.sysAxState}</span>
                   </div>
                   <div className="mini-toggle-row">
-                    <span>{activeLocale.sysLangLabel}</span>
-                    <span className="keycap-badge">{activeLocale.label}</span>
+                    <span>{t.controls.popover.sysLangLabel}</span>
+                    <span className="keycap-badge">{activeLocaleEntry.nativeName}</span>
                   </div>
                   <div className="mini-toggle-row">
-                    <span>{activeLocale.sysUpdLabel}</span>
+                    <span>{t.controls.popover.sysUpdLabel}</span>
                     <span className="keycap-badge">v{DOCKFLOW_META.version}</span>
                   </div>
                 </>

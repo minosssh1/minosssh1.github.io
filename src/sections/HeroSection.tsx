@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDownRight, ArrowUpRight, Download, Pause, Play, RotateCcw } from 'lucide-react';
 import { DOCKFLOW_META } from '../data/dockflowData';
+import { useI18n } from '../i18n/I18nContext';
 import { MonochromeFlowCanvas } from '../components/MonochromeFlowCanvas';
 import { MacGenieWindow } from '../components/MacGenieWindow';
 
@@ -13,6 +14,7 @@ const FALLBACK_X_FRAC: Record<HeroApp, number> = {
 };
 
 export function HeroSection() {
+  const { t } = useI18n();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const dockBtnRefs = useRef<Partial<Record<HeroApp, HTMLButtonElement | null>>>({});
 
@@ -79,15 +81,12 @@ export function HeroSection() {
 
       <div className="site-container hero__inner">
         <h1 className="hero__title reveal revealed">
-          Логичный Dock
+          {t.hero.titleLine1}
           <br />
-          <span className="hero__title-muted">для каждого окна.</span>
+          <span className="hero__title-muted">{t.hero.titleLine2}</span>
         </h1>
 
-        <p className="hero__lead reveal revealed reveal-d1">
-          Сворачивайте окна повторным кликом с эффектом Джинна, закрывайте приложения
-          целиком по крестику и оставляйте нужные программы работать в фоне.
-        </p>
+        <p className="hero__lead reveal revealed reveal-d1">{t.hero.lead}</p>
 
         <div className="hero__cta-row reveal revealed reveal-d2">
           <a
@@ -97,12 +96,12 @@ export function HeroSection() {
             data-sheen-btn
           >
             <Download size={16} aria-hidden="true" />
-            <span>Скачать для macOS</span>
+            <span>{t.hero.downloadCta}</span>
             <span className="pill-btn__meta">v{DOCKFLOW_META.version}</span>
           </a>
 
           <a href="#design" className="pill-btn pill-btn--glass">
-            <span>Смотреть возможности</span>
+            <span>{t.hero.exploreCta}</span>
             <ArrowDownRight size={16} aria-hidden="true" />
           </a>
 
@@ -112,7 +111,7 @@ export function HeroSection() {
             rel="noopener noreferrer"
             className="pill-btn pill-btn--text"
           >
-            <span>GitHub</span>
+            <span>{t.hero.githubCta}</span>
             <ArrowUpRight size={15} aria-hidden="true" />
           </a>
         </div>
@@ -123,25 +122,29 @@ export function HeroSection() {
             ref={stageRef}
             className="hero-stage"
             role="region"
-            aria-label="Интерактивная демонстрация эффекта Джинна"
+            aria-label={t.hero.stageAria}
           >
             <div className="macos-menubar">
               <div className="macos-menubar__group">
                 <strong>{activeApp}</strong>
-                <span className="macos-menubar__extra">Файл</span>
-                <span className="macos-menubar__extra">Правка</span>
-                <span className="macos-menubar__extra">Окно</span>
+                <span className="macos-menubar__extra">{t.hero.menuFile}</span>
+                <span className="macos-menubar__extra">{t.hero.menuEdit}</span>
+                <span className="macos-menubar__extra">{t.hero.menuWindow}</span>
               </div>
 
               <div className="macos-menubar__controls">
                 <span className="macos-menubar__status">
-                  {minimized ? 'Свёрнуто' : playing ? 'Автопоказ' : 'Пауза'}
+                  {minimized
+                    ? t.hero.statusMinimized
+                    : playing
+                    ? t.hero.statusAutoplay
+                    : t.hero.statusPaused}
                 </span>
                 <button
                   type="button"
                   className="stage-ctrl-btn"
                   onClick={() => setPlaying((v) => !v)}
-                  aria-label={playing ? 'Пауза демонстрации' : 'Воспроизвести демонстрацию'}
+                  aria-label={playing ? t.hero.pauseAria : t.hero.playAria}
                 >
                   {playing ? <Pause size={12} /> : <Play size={12} />}
                 </button>
@@ -152,7 +155,7 @@ export function HeroSection() {
                     setMinimized(false);
                     setPlaying(true);
                   }}
-                  aria-label="Повторить анимацию"
+                  aria-label={t.hero.replayAria}
                 >
                   <RotateCcw size={12} />
                 </button>
@@ -165,6 +168,7 @@ export function HeroSection() {
               minimized={minimized}
               targetXFrac={targetXFrac}
               dockYFrac={0.865}
+              ariaLabel={`${activeApp} — ${minimized ? t.hero.windowMinimized : t.hero.windowOpen}`}
               onClick={() => setMinimized((v) => !v)}
             />
 
@@ -189,7 +193,7 @@ export function HeroSection() {
                 type="button"
                 className={`mock-dock__btn ${activeApp === 'DockFlow' ? 'is-active' : ''}`}
                 onClick={() => handleDockClick('DockFlow')}
-                aria-label="DockFlow — свернуть или развернуть"
+                aria-label={t.hero.dockFlowAria}
               >
                 <span
                   className="brand-mark"
@@ -233,7 +237,7 @@ export function HeroSection() {
                 type="button"
                 className="mock-dock__btn"
                 onClick={() => setMinimized((v) => !v)}
-                aria-label="Заметки"
+                aria-label={t.hero.notesName}
               >
                 <img src="./assets/icons/notes.png" alt="" width={40} height={40} decoding="async" />
               </button>

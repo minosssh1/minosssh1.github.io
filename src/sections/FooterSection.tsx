@@ -1,8 +1,11 @@
 import { Download } from 'lucide-react';
 import { DOCKFLOW_META } from '../data/dockflowData';
+import { useI18n } from '../i18n/I18nContext';
 import { MonochromeFlowCanvas } from '../components/MonochromeFlowCanvas';
 
 export function FooterSection() {
+  const { t } = useI18n();
+
   return (
     <footer className="site-footer">
       <div className="site-footer__backdrop">
@@ -29,7 +32,7 @@ export function FooterSection() {
           data-sheen-btn
         >
           <Download size={16} aria-hidden="true" />
-          <span>Скачать для macOS</span>
+          <span>{t.footer.downloadCta}</span>
         </a>
 
         <div className="site-footer__meta">
@@ -40,7 +43,7 @@ export function FooterSection() {
             Releases
           </a>
           <a href={DOCKFLOW_META.issuesUrl} target="_blank" rel="noopener noreferrer">
-            Сообщить о баге
+            {t.footer.reportBug}
           </a>
           <a href={DOCKFLOW_META.licenseUrl} target="_blank" rel="noopener noreferrer">
             {DOCKFLOW_META.license}

@@ -42,7 +42,8 @@
   --radius-inner: clamp(16px, 2vw, 26px);
 
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text',
-    'Manrope Variable', 'Segoe UI', Roboto, sans-serif;
+    'Manrope Variable', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC',
+    'Microsoft YaHei', 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   color-scheme: dark;
@@ -260,6 +261,83 @@ html.perf-lite .dock-nav {
 .dock-nav__item:focus-visible {
   outline: 2px solid rgba(255, 255, 255, 0.55);
   outline-offset: 2px;
+}
+
+/* Integrated floating language switcher above the bottom Dock */
+.dock-lang-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.dock-lang-btn {
+  border: 0;
+  padding: 0 11px;
+}
+
+.dock-lang-btn.is-open {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.dock-lang-menu {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 148px;
+  padding: 6px;
+  border-radius: 18px;
+  background: rgba(14, 14, 18, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.62);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 70;
+  animation: langPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes langPop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.dock-lang-option {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-72);
+  font-size: 13.5px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  white-space: nowrap;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.dock-lang-option:hover,
+.dock-lang-option:focus-visible {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  outline: none;
+}
+
+.dock-lang-option.is-active {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
 }
 
 /* Cursor-reactive monochrome silver micro-dot matrix + soft bloom ([data-sheen-btn]) */
@@ -2681,6 +2759,24 @@ html.perf-lite .dock-nav {
   .dock-nav__sep {
     margin: 0 2px;
     height: 18px;
+  }
+
+  .dock-lang-menu {
+    left: auto;
+    right: -12px;
+    transform: none;
+    animation: langPopMobile 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes langPopMobile {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
   }
 }
 

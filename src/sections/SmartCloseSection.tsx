@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { EXCEPTION_APPS } from '../data/dockflowData';
+import { useI18n } from '../i18n/I18nContext';
 
 function AppBrandIcon({ id }: { id: string }) {
   switch (id) {
@@ -35,9 +36,10 @@ function AppBrandIcon({ id }: { id: string }) {
 }
 
 /**
- * Balanced 50/50 split with contained rounded exception rows and authentic monochrome app brand icons.
+ * Balanced 50/50 split with contained rounded exception rows and uniform monochrome app brand icons.
  */
 export function SmartCloseSection() {
+  const { t } = useI18n();
   const [selectedApp, setSelectedApp] = useState<'safari' | 'telegram'>('safari');
   const [windowClosed, setWindowClosed] = useState(false);
   const [exclusions, setExclusions] = useState<Record<string, boolean>>(() =>
@@ -55,9 +57,11 @@ export function SmartCloseSection() {
     <section id="smart-close" className="section-smart">
       <div className="site-container">
         <h2 className="section-heading reveal">
-          Умное <strong>закрытие окон</strong>
+          {t.smartClose.headingBefore1}
+          <strong>{t.smartClose.headingStrong1}</strong>
           <br />
-          без потери <strong>вкладок.</strong>
+          {t.smartClose.headingBefore2}
+          <strong>{t.smartClose.headingStrong2}</strong>
         </h2>
 
         <div className="split-grid split-grid--even">
@@ -69,14 +73,14 @@ export function SmartCloseSection() {
                 className={`smart-chip ${selectedApp === 'safari' ? 'is-active' : ''}`}
                 onClick={() => switchApp('safari')}
               >
-                Safari (обычное)
+                Safari ({t.smartClose.regularTag})
               </button>
               <button
                 type="button"
                 className={`smart-chip ${selectedApp === 'telegram' ? 'is-active' : ''}`}
                 onClick={() => switchApp('telegram')}
               >
-                Telegram ({exclusions.telegram ? 'в фоне' : 'обычное'})
+                Telegram ({exclusions.telegram ? t.smartClose.backgroundTag : t.smartClose.regularTag})
               </button>
             </div>
 
@@ -86,13 +90,13 @@ export function SmartCloseSection() {
                   type="button"
                   className="close-action-btn"
                   onClick={() => setWindowClosed(true)}
-                  aria-label="Закрыть последнее окно"
-                  title="Нажмите, чтобы закрыть окно"
+                  aria-label={t.smartClose.closeWinAria}
+                  title={t.smartClose.closeWinTitle}
                 >
                   ×
                 </button>
                 <strong style={{ fontSize: 14 }}>
-                  {selectedApp === 'safari' ? 'Safari — 8 вкладок' : 'Telegram'}
+                  {selectedApp === 'safari' ? t.smartClose.safariWinTitle : 'Telegram'}
                 </strong>
                 <span style={{ width: 24 }} />
               </div>
@@ -121,10 +125,13 @@ export function SmartCloseSection() {
                 />
                 <span>
                   {!windowClosed
-                    ? `${selectedApp === 'safari' ? 'Safari' : 'Telegram'} открыт — нажмите «×»`
+                    ? t.smartClose.statusOpen.replace(
+                        '{app}',
+                        selectedApp === 'safari' ? 'Safari' : 'Telegram'
+                      )
                     : isExcluded
-                    ? 'Окно закрыто · процесс остался в фоне'
-                    : 'Приложение завершено (⌘Q) · вкладки сохранены'}
+                    ? t.smartClose.statusBackground
+                    : t.smartClose.statusQuit}
                 </span>
               </div>
 
@@ -134,7 +141,7 @@ export function SmartCloseSection() {
                   className="smart-chip"
                   onClick={() => setWindowClosed(false)}
                 >
-                  Открыть снова
+                  {t.smartClose.reopenBtn}
                 </button>
               )}
             </div>
@@ -143,35 +150,35 @@ export function SmartCloseSection() {
           {/* Right contained exclusions list card */}
           <div className="exceptions-card exceptions-card--contained reveal reveal-d1">
             <div className="exceptions-card__head">
-              <h3 className="exceptions-card__title">Список исключений</h3>
-              <p className="exceptions-card__desc">
-                Мессенджеры и плееры продолжают работать в фоне, даже когда все окна закрыты.
-              </p>
+              <h3 className="exceptions-card__title">{t.smartClose.excTitle}</h3>
+              <p className="exceptions-card__desc">{t.smartClose.excDesc}</p>
             </div>
 
             <div className="exc-list">
               {EXCEPTION_APPS.map((app) => {
                 const on = exclusions[app.id];
+                const localizedApp =
+                  t.smartClose.apps[app.id as keyof typeof t.smartClose.apps];
                 return (
                   <div className="exc-row" key={app.id}>
                     <div className="exc-pill__left">
-                      <span className={`exc-pill__avatar exc-icon--${app.id}`} aria-hidden="true">
+                      <span className="exc-pill__avatar" aria-hidden="true">
                         <AppBrandIcon id={app.id} />
                       </span>
                       <div>
-                        <span className="exc-pill__name">{app.name}</span>
-                        <span className="exc-pill__sub">{app.subtitle}</span>
+                        <span className="exc-pill__name">{localizedApp.name}</span>
+                        <span className="exc-pill__sub">{localizedApp.subtitle}</span>
                       </div>
                     </div>
 
                     <div className="exc-row__right">
                       <span className={`exc-badge ${on ? 'is-on' : ''}`}>
-                        {on ? 'В фоне' : 'Завершать'}
+                        {on ? t.smartClose.excBadgeOn : t.smartClose.excBadgeOff}
                       </span>
                       <button
                         type="button"
                         className={`mini-sw ${on ? 'is-on' : ''}`}
-                        aria-label={`Оставлять ${app.name} в фоне`}
+                        aria-label={t.smartClose.excToggleAria.replace('{app}', localizedApp.name)}
                         aria-pressed={on}
                         onClick={() =>
                           setExclusions((prev) => ({ ...prev, [app.id]: !prev[app.id] }))
