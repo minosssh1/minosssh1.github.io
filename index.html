@@ -3,26 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="dark" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests"
     />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <title>DockFlow — Управление Dock и окнами для macOS</title>
+    <title>DockFlow — Умный Dock и управление окнами для macOS</title>
     <meta
       name="description"
-      content="Нативная macOS-утилита: сворачивание окон кликом по Dock с эффектом Джинна, полное завершение при закрытии последнего окна с сохранением вкладок и исключения для фоновых программ."
+      content="Нативная macOS-утилита: сворачивание окон кликом по Dock с эффектом Джинна, умное закрытие приложений без потери вкладок и защита фоновых программ."
     />
-    <script src="./boot.js"></script>
     <link rel="icon" type="image/png" href="./assets/dockflow-icon.png" />
-    <link
-      rel="preload"
-      as="image"
-      href="./assets/hero-poster.webp"
-      type="image/webp"
-      fetchpriority="high"
-    />
   </head>
   <body>
     <div id="root"></div>

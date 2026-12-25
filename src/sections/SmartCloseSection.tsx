@@ -1,157 +1,186 @@
-import { useEffect, useState } from 'react';
-import { RotateCcw, X } from 'lucide-react';
-import {
-  SMART_CLOSE_SCENARIOS,
-  type SmartCloseScenarioId,
-} from '../data/dockflowData';
-import { stageBridge } from '../scene/stageBridge';
+import { useState } from 'react';
+import { EXCEPTION_APPS } from '../data/dockflowData';
 
+function AppBrandIcon({ id }: { id: string }) {
+  switch (id) {
+    case 'telegram':
+      return (
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true">
+          <path d="M20.665 3.717 2.935 10.554c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701h-.002l.002.001-.314 4.692c.46 0 .663-.211.921-.46l2.211-2.15 4.599 3.397c.848.467 1.457.227 1.668-.785l3.019-14.228c.309-1.239-.473-1.8-1.282-1.434z" />
+        </svg>
+      );
+    case 'discord':
+      return (
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true">
+          <path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.11 13.11 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.029zM8.02 15.33c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.332-.946 2.418-2.157 2.418z" />
+        </svg>
+      );
+    case 'spotify':
+      return (
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" strokeWidth="1.5" opacity="0.26" />
+          <path d="M6.8 9.4c3.4-1.05 7.3-.82 10.6.92" />
+          <path d="M7.6 12.6c2.85-.82 6.05-.64 8.7.78" />
+          <path d="M8.5 15.6c2.25-.62 4.75-.46 6.85.62" strokeWidth="1.85" />
+        </svg>
+      );
+    case 'music':
+    default:
+      return (
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+          <path d="M18.6 3.2c-.3-.06-.6-.03-.88.04L9.7 5.28c-.68.17-1.2.8-1.2 1.52v9.15c-.47-.23-1.04-.35-1.65-.31-1.66.11-2.92 1.18-2.83 2.4.09 1.21 1.49 2.11 3.15 2 1.59-.1 2.83-1.11 2.83-2.29V9.68l7.5-1.9v5.97c-.47-.23-1.04-.35-1.65-.31-1.66.11-2.92 1.18-2.83 2.4.09 1.21 1.49 2.11 3.15 2 1.59-.1 2.83-1.11 2.83-2.29V4.52c0-.66-.42-1.2-1-1.32z" />
+        </svg>
+      );
+  }
+}
+
+/**
+ * Balanced 50/50 split with contained rounded exception rows and authentic monochrome app brand icons.
+ */
 export function SmartCloseSection() {
-  const [scenarioId, setScenarioId] = useState<SmartCloseScenarioId>('standard');
-  const [closed, setClosed] = useState(false);
+  const [selectedApp, setSelectedApp] = useState<'safari' | 'telegram'>('safari');
+  const [windowClosed, setWindowClosed] = useState(false);
+  const [exclusions, setExclusions] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(EXCEPTION_APPS.map((a) => [a.id, a.defaultExcluded]))
+  );
 
-  useEffect(() => {
-    return stageBridge.subscribeUIKey('smartClose', () => {
-      setScenarioId(stageBridge.state.smartCloseScenario);
-      setClosed(stageBridge.state.smartCloseClosed);
-    });
-  }, []);
+  const isExcluded = selectedApp === 'telegram' ? exclusions.telegram : false;
 
-  const active =
-    SMART_CLOSE_SCENARIOS.find((s) => s.id === scenarioId) ??
-    SMART_CLOSE_SCENARIOS[0];
-
-  const handleSelectScenario = (id: SmartCloseScenarioId) => {
-    setScenarioId(id);
-    setClosed(false);
-    stageBridge.update({ smartCloseScenario: id, smartCloseClosed: false }, true);
-    stageBridge.triggerIconBounce(id === 'standard' ? 1 : 4);
-  };
-
-  const handleToggleClose = () => {
-    const next = !closed;
-    setClosed(next);
-    stageBridge.update(
-      { smartCloseScenario: scenarioId, smartCloseClosed: next },
-      true
-    );
-    stageBridge.triggerIconBounce(scenarioId === 'standard' ? 1 : 4);
-    stageBridge.triggerHapticPulse();
+  const switchApp = (app: 'safari' | 'telegram') => {
+    setSelectedApp(app);
+    setWindowClosed(false);
   };
 
   return (
-    <section
-      id="smart-close"
-      className="section section--runway-md section--smart-close"
-      data-section-index="2"
-    >
-      <div className="sticky-stage">
-        <div className="container split-stage">
-          <div className="stage-panel text-blur-zone reveal-block">
-            <div className="section-kicker">
-              <span className="section-kicker__num">03</span>
-              <span>Умное закрытие по крестику (⌘Q)</span>
+    <section id="smart-close" className="section-smart">
+      <div className="site-container">
+        <h2 className="section-heading reveal">
+          Умное <strong>закрытие окон</strong>
+          <br />
+          без потери <strong>вкладок.</strong>
+        </h2>
+
+        <div className="split-grid split-grid--even">
+          {/* Left interactive Smart Close demo */}
+          <div className="smart-stage-card reveal">
+            <div className="smart-stage__switcher">
+              <button
+                type="button"
+                className={`smart-chip ${selectedApp === 'safari' ? 'is-active' : ''}`}
+                onClick={() => switchApp('safari')}
+              >
+                Safari (обычное)
+              </button>
+              <button
+                type="button"
+                className={`smart-chip ${selectedApp === 'telegram' ? 'is-active' : ''}`}
+                onClick={() => switchApp('telegram')}
+              >
+                Telegram ({exclusions.telegram ? 'в фоне' : 'обычное'})
+              </button>
             </div>
 
-            <h2 className="section-title">
-              Закрыли последнее окно —
-              <br />
-              процесс завершён.
-            </h2>
-
-            <p className="section-desc">
-              Обычные приложения больше не висят в памяти с горящей точкой в Dock.
-              Вкладки браузеров сохраняются, а программы из списка исключений
-              продолжают спокойно работать в фоне.
-            </p>
-
-            <div className="segmented-tabs" role="tablist" aria-label="Сценарий закрытия">
-              {SMART_CLOSE_SCENARIOS.map((item) => (
+            <div className={`smart-demo-win ${windowClosed ? 'is-closed' : ''}`}>
+              <div className="smart-demo-win__head">
                 <button
-                  key={item.id}
                   type="button"
-                  role="tab"
-                  aria-selected={scenarioId === item.id}
-                  onClick={() => handleSelectScenario(item.id)}
-                  className={`segmented-tabs__btn ${
-                    scenarioId === item.id ? 'is-active' : ''
-                  }`}
+                  className="close-action-btn"
+                  onClick={() => setWindowClosed(true)}
+                  aria-label="Закрыть последнее окно"
+                  title="Нажмите, чтобы закрыть окно"
                 >
-                  <span className="segmented-tabs__app">{item.appName}</span>
-                  <span className="segmented-tabs__tag">{item.badge}</span>
+                  ×
                 </button>
-              ))}
+                <strong style={{ fontSize: 14 }}>
+                  {selectedApp === 'safari' ? 'Safari — 8 вкладок' : 'Telegram'}
+                </strong>
+                <span style={{ width: 24 }} />
+              </div>
+
+              <div className="smart-demo-win__body">
+                {selectedApp === 'safari' ? (
+                  <>
+                    <div className="win-bar-line win-bar-line--wide" style={{ height: 10 }} />
+                    <div className="win-bar-line" style={{ width: '90%', height: 8 }} />
+                    <div className="win-bar-line" style={{ width: '74%', height: 8 }} />
+                  </>
+                ) : (
+                  <>
+                    <div className="win-bar-line win-bar-line--wide" style={{ height: 10 }} />
+                    <div className="win-bar-line" style={{ width: '64%', height: 8 }} />
+                    <div className="win-bar-line" style={{ width: '82%', height: 8 }} />
+                  </>
+                )}
+              </div>
             </div>
 
-            <div className="control-card">
-              <div className="smart-action-row">
-                <button
-                  type="button"
-                  onClick={handleToggleClose}
-                  className={`btn ${closed ? 'btn--subtle' : 'btn--close'} btn--sm`}
-                >
-                  {closed ? (
-                    <>
-                      <RotateCcw size={15} aria-hidden="true" />
-                      <span>Открыть окно {active.appName}</span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="macos-close-dot" aria-hidden="true">
-                        <X size={10} strokeWidth={3} />
-                      </span>
-                      <span>{active.actionLabel}</span>
-                    </>
-                  )}
-                </button>
+            <div className="smart-stage__foot">
+              <div className="smart-status-pill">
+                <span
+                  className={`smart-status-dot ${!windowClosed || isExcluded ? 'is-running' : ''}`}
+                />
+                <span>
+                  {!windowClosed
+                    ? `${selectedApp === 'safari' ? 'Safari' : 'Telegram'} открыт — нажмите «×»`
+                    : isExcluded
+                    ? 'Окно закрыто · процесс остался в фоне'
+                    : 'Приложение завершено (⌘Q) · вкладки сохранены'}
+                </span>
               </div>
 
-              <div className="smart-state-readout" aria-live="polite">
-                <div className="smart-state-readout__head">
-                  <span
-                    className={`status-led ${
-                      !closed || active.dockDotStaysOn ? 'is-on' : 'is-off'
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <strong>
-                    {!closed
-                      ? `${active.appName} открыт на экране`
-                      : active.resultTitle}
-                  </strong>
-                </div>
-                <p>
-                  {!closed
-                    ? `Нажмите на крестик или кликните по 3D-иконке ${active.appName} в Dock, чтобы закрыть окно и увидеть реакцию индикатора.`
-                    : active.resultDetail}
-                </p>
-              </div>
+              {windowClosed && (
+                <button
+                  type="button"
+                  className="smart-chip"
+                  onClick={() => setWindowClosed(false)}
+                >
+                  Открыть снова
+                </button>
+              )}
             </div>
           </div>
 
-          <div className="stage-viewport-slot stage-viewport-slot--interactive">
-            <div className="stage-hud-strip">
-              <div className="stage-hud-strip__cell">
-                <span className="stage-hud-strip__label">Окно</span>
-                <span className="stage-hud-strip__val">
-                  {closed ? `${active.appName} закрыто` : `${active.appName} активно`}
-                </span>
-              </div>
-              <div className="stage-hud-strip__divider" aria-hidden="true" />
-              <div className="stage-hud-strip__cell">
-                <span className="stage-hud-strip__label">Индикатор в Dock</span>
-                <span
-                  className={`stage-hud-strip__val ${
-                    !closed || active.dockDotStaysOn ? 'is-active' : 'is-dim'
-                  }`}
-                >
-                  {!closed
-                    ? 'Горит (активно)'
-                    : active.dockDotStaysOn
-                      ? 'Горит (фон активен)'
-                      : 'Погас (⌘Q завершено)'}
-                </span>
-              </div>
+          {/* Right contained exclusions list card */}
+          <div className="exceptions-card exceptions-card--contained reveal reveal-d1">
+            <div className="exceptions-card__head">
+              <h3 className="exceptions-card__title">Список исключений</h3>
+              <p className="exceptions-card__desc">
+                Мессенджеры и плееры продолжают работать в фоне, даже когда все окна закрыты.
+              </p>
+            </div>
+
+            <div className="exc-list">
+              {EXCEPTION_APPS.map((app) => {
+                const on = exclusions[app.id];
+                return (
+                  <div className="exc-row" key={app.id}>
+                    <div className="exc-pill__left">
+                      <span className={`exc-pill__avatar exc-icon--${app.id}`} aria-hidden="true">
+                        <AppBrandIcon id={app.id} />
+                      </span>
+                      <div>
+                        <span className="exc-pill__name">{app.name}</span>
+                        <span className="exc-pill__sub">{app.subtitle}</span>
+                      </div>
+                    </div>
+
+                    <div className="exc-row__right">
+                      <span className={`exc-badge ${on ? 'is-on' : ''}`}>
+                        {on ? 'В фоне' : 'Завершать'}
+                      </span>
+                      <button
+                        type="button"
+                        className={`mini-sw ${on ? 'is-on' : ''}`}
+                        aria-label={`Оставлять ${app.name} в фоне`}
+                        aria-pressed={on}
+                        onClick={() =>
+                          setExclusions((prev) => ({ ...prev, [app.id]: !prev[app.id] }))
+                        }
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
