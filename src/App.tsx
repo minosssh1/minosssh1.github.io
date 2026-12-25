@@ -59,19 +59,24 @@ export function App() {
       for (const el of reveals) io.observe(el);
     }
 
-    // Scroll-linked expanding band (--expand: 0 -> 1)
+    // Scroll-linked expanding band (--expand: 0 -> 1) — only updates when near viewport and changed
     const bandEl = document.getElementById('architecture');
     let raf = 0;
+    let lastExpand = '';
 
     const updateScroll = () => {
       raf = 0;
       if (!bandEl) return;
       const vh = window.innerHeight || 1;
       const rect = bandEl.getBoundingClientRect();
+      if (rect.bottom < -100 || rect.top > vh + 100) return;
       const raw = (vh * 0.96 - rect.top) / (vh * 0.72);
       const t = Math.max(0, Math.min(1, raw));
-      const expand = reduced ? 1 : t * t * (3 - 2 * t);
-      bandEl.style.setProperty('--expand', expand.toFixed(4));
+      const expand = (reduced ? 1 : t * t * (3 - 2 * t)).toFixed(3);
+      if (expand !== lastExpand) {
+        lastExpand = expand;
+        bandEl.style.setProperty('--expand', expand);
+      }
     };
 
     const onScroll = () => {
@@ -79,14 +84,28 @@ export function App() {
       raf = requestAnimationFrame(updateScroll);
     };
 
-    // Lightweight delegated cursor tracker for monochrome micro-dot + bloom sheen buttons
+    // rAF-throttled delegated cursor tracker for monochrome micro-dot + bloom sheen buttons
+    let ptrRaf = 0;
+    let pendingBtn: HTMLElement | null = null;
+    let pendingX = 0;
+    let pendingY = 0;
+
+    const flushPointer = () => {
+      ptrRaf = 0;
+      if (!pendingBtn) return;
+      const rect = pendingBtn.getBoundingClientRect();
+      pendingBtn.style.setProperty('--mx', `${(pendingX - rect.left).toFixed(1)}px`);
+      pendingBtn.style.setProperty('--my', `${(pendingY - rect.top).toFixed(1)}px`);
+    };
+
     const onPointerMove = (e: PointerEvent) => {
       if (reduced || e.pointerType === 'touch') return;
       const btn = (e.target as HTMLElement | null)?.closest?.('[data-sheen-btn]') as HTMLElement | null;
       if (!btn) return;
-      const rect = btn.getBoundingClientRect();
-      btn.style.setProperty('--mx', `${(e.clientX - rect.left).toFixed(1)}px`);
-      btn.style.setProperty('--my', `${(e.clientY - rect.top).toFixed(1)}px`);
+      pendingBtn = btn;
+      pendingX = e.clientX;
+      pendingY = e.clientY;
+      if (!ptrRaf) ptrRaf = requestAnimationFrame(flushPointer);
     };
 
     updateScroll();
@@ -96,6 +115,7 @@ export function App() {
 
     return () => {
       if (raf) cancelAnimationFrame(raf);
+      if (ptrRaf) cancelAnimationFrame(ptrRaf);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
       document.removeEventListener('pointermove', onPointerMove);

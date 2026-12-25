@@ -17,6 +17,7 @@ export function HeroSection() {
   const dockBtnRefs = useRef<Partial<Record<HeroApp, HTMLButtonElement | null>>>({});
 
   const [playing, setPlaying] = useState(true);
+  const [inView, setInView] = useState(true);
   const [minimized, setMinimized] = useState(false);
   const [activeApp, setActiveApp] = useState<HeroApp>('DockFlow');
   const [targetXFrac, setTargetXFrac] = useState(FALLBACK_X_FRAC.DockFlow);
@@ -32,6 +33,17 @@ export function HeroSection() {
   }, []);
 
   useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => setInView(entries[0]?.isIntersecting ?? true),
+      { threshold: 0.05 }
+    );
+    io.observe(stage);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
     const sync = () => setTargetXFrac(measureIconX(activeApp));
     sync();
     window.addEventListener('resize', sync, { passive: true });
@@ -39,12 +51,14 @@ export function HeroSection() {
   }, [activeApp, measureIconX]);
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !inView) return;
     const timer = window.setInterval(() => {
-      setMinimized((v) => !v);
+      if (document.visibilityState === 'visible') {
+        setMinimized((v) => !v);
+      }
     }, 3000);
     return () => window.clearInterval(timer);
-  }, [playing]);
+  }, [playing, inView]);
 
   const handleDockClick = (app: HeroApp) => {
     setTargetXFrac(measureIconX(app));

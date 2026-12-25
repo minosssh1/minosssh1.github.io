@@ -14,7 +14,7 @@ interface MacGenieWindowProps {
   className?: string;
 }
 
-const SLICE_COUNT = 56;
+const SLICE_COUNT = 36;
 const GENIE_DURATION_MS = 580;
 const INSTANT_DURATION_MS = 170;
 
@@ -250,6 +250,7 @@ export function MacGenieWindow({
   const progressRef = useRef(minimized ? 1 : 0);
   const targetRef = useRef(minimized ? 1 : 0);
   const rafRef = useRef(0);
+  const inViewRef = useRef(true);
   const snapshotRef = useRef<HTMLCanvasElement | null>(null);
   const layoutRef = useRef({
     w: 0,
@@ -272,7 +273,7 @@ export function MacGenieWindow({
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isLite = document.documentElement.classList.contains('perf-lite');
-    const maxDpr = isLite ? 1.5 : 2;
+    const maxDpr = isLite ? 1.25 : 1.5;
 
     const computeAndCache = () => {
       const rect = canvas.getBoundingClientRect();
@@ -285,7 +286,7 @@ export function MacGenieWindow({
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
+      ctx.imageSmoothingQuality = 'low';
 
       // Window resting frame inside stage canvas
       const winW = v === 'hero' ? w * 0.58 : w * 0.68;
@@ -326,14 +327,9 @@ export function MacGenieWindow({
         return;
       }
 
-      // Resting state: draw soft drop shadow + crisp unwarped window
+      // Resting state: draw crisp unwarped window (no canvas shadowBlur stall)
       if (progress <= 0.001) {
-        ctx.save();
-        ctx.shadowColor = 'rgba(0,0,0,0.62)';
-        ctx.shadowBlur = isLite ? 18 : 34;
-        ctx.shadowOffsetY = isLite ? 10 : 18;
         ctx.drawImage(snap, 0, 0, snap.width, snap.height, winX, winY, winW, winH);
-        ctx.restore();
         return;
       }
 
@@ -364,7 +360,7 @@ export function MacGenieWindow({
       // Soft dynamic shadow fading out as it pours into the Dock
       ctx.save();
       ctx.globalAlpha = fadeAlpha;
-      const overlap = 0.75; // eliminates hairline sub-pixel seams between adjacent strips
+      const overlap = 1.0; // eliminates hairline sub-pixel seams between adjacent strips
 
       for (let i = 0; i < SLICE_COUNT; i++) {
         const vNorm = (i + 0.5) / SLICE_COUNT; // 0 = top edge, 1 = bottom edge
@@ -410,11 +406,29 @@ export function MacGenieWindow({
     };
     window.addEventListener('resize', onResize, { passive: true });
 
+    const io = new IntersectionObserver(
+      (entries) => {
+        inViewRef.current = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.02 }
+    );
+    io.observe(canvas);
+
     // Store imperative animator on DOM node for state effect below
     (canvas as HTMLCanvasElement & { __genieRedraw?: () => void }).__genieRedraw = () => {
       const start = progressRef.current;
       const end = targetRef.current;
       if (Math.abs(end - start) < 0.001) {
+        drawFrame(end);
+        return;
+      }
+
+      if (!inViewRef.current || document.visibilityState !== 'visible') {
+        if (rafRef.current) {
+          cancelAnimationFrame(rafRef.current);
+          rafRef.current = 0;
+        }
+        progressRef.current = end;
         drawFrame(end);
         return;
       }
@@ -446,6 +460,7 @@ export function MacGenieWindow({
     };
 
     return () => {
+      io.disconnect();
       if (rafRef.current) {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = 0;
