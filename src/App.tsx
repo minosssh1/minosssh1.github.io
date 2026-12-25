@@ -19,8 +19,23 @@ function detectPerfLite(): boolean {
   const saveData = nav.connection?.saveData === true;
   const reduceTransparency =
     window.matchMedia?.('(prefers-reduced-transparency: reduce)').matches ?? false;
-  const nonAppleDesktop = /Windows|Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent);
+  const nonAppleDesktop =
+    /Windows|Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent);
   return lowCores || lowMem || saveData || reduceTransparency || nonAppleDesktop;
+}
+
+function clamp01(v: number): number {
+  return v < 0 ? 0 : v > 1 ? 1 : v;
+}
+
+interface RevealItem {
+  el: HTMLElement;
+  cur: number;
+  target: number;
+  dir: number;
+  delayBias: number;
+  lastOp: number;
+  lastY: number;
 }
 
 export function App() {
@@ -31,58 +46,142 @@ export function App() {
     }
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const reveals = Array.from(document.querySelectorAll<HTMLElement>('.reveal'));
-    let io: IntersectionObserver | null = null;
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>('.reveal'));
+    const bandEl = document.getElementById('architecture');
 
-    if (reduced || typeof IntersectionObserver === 'undefined') {
-      for (const el of reveals) el.classList.add('revealed');
-    } else {
-      io = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            const el = entry.target as HTMLElement;
-            if (entry.isIntersecting) {
-              el.classList.add('revealed');
-              el.classList.remove('reveal--from-top');
-            } else {
-              el.classList.remove('revealed');
-              if (entry.boundingClientRect.top < 0) {
-                el.classList.add('reveal--from-top');
-              } else {
-                el.classList.remove('reveal--from-top');
-              }
-            }
-          }
-        },
-        { rootMargin: '0px 0px -2% 0px', threshold: 0.01 }
-      );
-      for (const el of reveals) io.observe(el);
+    if (reduced) {
+      for (const el of nodes) {
+        el.style.opacity = '1';
+        el.style.transform = 'none';
+      }
+      bandEl?.style.setProperty('--expand', '1');
+      return;
     }
 
-    // Scroll-linked expanding band (--expand: 0 -> 1) — only updates when near viewport and changed
-    const bandEl = document.getElementById('architecture');
-    let raf = 0;
-    let lastExpand = '';
+    const items: RevealItem[] = nodes.map((el) => {
+      let delayBias = 0;
+      if (el.classList.contains('reveal-d1')) delayBias = 0.04;
+      else if (el.classList.contains('reveal-d2')) delayBias = 0.08;
+      else if (el.classList.contains('reveal-d3')) delayBias = 0.12;
+      return {
+        el,
+        cur: 0,
+        target: 0,
+        dir: 1,
+        delayBias,
+        lastOp: -1,
+        lastY: 999,
+      };
+    });
 
-    const updateScroll = () => {
-      raf = 0;
-      if (!bandEl) return;
-      const vh = window.innerHeight || 1;
-      const rect = bandEl.getBoundingClientRect();
-      if (rect.bottom < -100 || rect.top > vh + 100) return;
-      const raw = (vh * 0.96 - rect.top) / (vh * 0.72);
-      const t = Math.max(0, Math.min(1, raw));
-      const expand = (reduced ? 1 : t * t * (3 - 2 * t)).toFixed(3);
-      if (expand !== lastExpand) {
-        lastExpand = expand;
-        bandEl.style.setProperty('--expand', expand);
+    let bandCur = 0;
+    let bandTarget = 0;
+    let lastBandStr = '';
+    let raf = 0;
+    let lastTime = 0;
+
+    const applyReveal = (item: RevealItem, value: number) => {
+      const e = value * value * (3 - 2 * value);
+      const y = (1 - e) * (item.dir > 0 ? 32 : -26);
+      const sc = 0.988 + 0.012 * e;
+
+      if (Math.abs(e - item.lastOp) > 0.0005 || Math.abs(y - item.lastY) > 0.05) {
+        item.lastOp = e;
+        item.lastY = y;
+        item.el.style.opacity = e.toFixed(3);
+        item.el.style.transform =
+          e > 0.999
+            ? 'translate3d(0,0,0)'
+            : `translate3d(0,${y.toFixed(1)}px,0) scale(${sc.toFixed(4)})`;
       }
     };
 
-    const onScroll = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(updateScroll);
+    const readTargets = () => {
+      const vh = window.innerHeight || 1;
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        const rect = item.el.getBoundingClientRect();
+
+        let enterP = clamp01((vh * (1.03 - item.delayBias) - rect.top) / (vh * 0.30));
+        if (rect.bottom <= vh + 24 && rect.top < vh * 0.88) {
+          enterP = Math.max(enterP, clamp01((vh * 1.05 - rect.top) / (vh * 0.22)));
+        }
+        const exitP = clamp01((rect.bottom + vh * 0.06) / (vh * 0.26));
+
+        item.target = Math.min(enterP, exitP);
+        item.dir = rect.bottom < vh * 0.26 ? -1 : 1;
+      }
+
+      if (bandEl) {
+        const rect = bandEl.getBoundingClientRect();
+        const raw = (vh * 0.96 - rect.top) / (vh * 0.72);
+        const t = clamp01(raw);
+        bandTarget = t * t * (3 - 2 * t);
+      }
     };
+
+    const step = (now: number) => {
+      const dt = lastTime ? Math.min(0.05, Math.max(0.001, (now - lastTime) * 0.001)) : 0.016;
+      lastTime = now;
+      const alpha = 1 - Math.exp(-11 * dt);
+
+      // READ phase
+      readTargets();
+
+      // WRITE phase
+      let needsMore = false;
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        const diff = item.target - item.cur;
+        if (Math.abs(diff) < 0.002) {
+          item.cur = item.target;
+        } else {
+          item.cur += diff * alpha;
+          needsMore = true;
+        }
+        applyReveal(item, item.cur);
+      }
+
+      if (bandEl) {
+        const bDiff = bandTarget - bandCur;
+        if (Math.abs(bDiff) < 0.002) {
+          bandCur = bandTarget;
+        } else {
+          bandCur += bDiff * alpha;
+          needsMore = true;
+        }
+        const bandStr = bandCur.toFixed(3);
+        if (bandStr !== lastBandStr) {
+          lastBandStr = bandStr;
+          bandEl.style.setProperty('--expand', bandStr);
+        }
+      }
+
+      if (needsMore) {
+        raf = requestAnimationFrame(step);
+      } else {
+        raf = 0;
+        lastTime = 0;
+      }
+    };
+
+    const kick = () => {
+      if (!raf) {
+        raf = requestAnimationFrame(step);
+      }
+    };
+
+    // Initial synchronous snap (zero flash on above-the-fold Hero elements)
+    readTargets();
+    for (let i = 0; i < items.length; i++) {
+      items[i].cur = items[i].target;
+      applyReveal(items[i], items[i].cur);
+    }
+    if (bandEl) {
+      bandCur = bandTarget;
+      lastBandStr = bandCur.toFixed(3);
+      bandEl.style.setProperty('--expand', lastBandStr);
+    }
 
     // rAF-throttled delegated cursor tracker for monochrome micro-dot + bloom sheen buttons
     let ptrRaf = 0;
@@ -99,7 +198,7 @@ export function App() {
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      if (reduced || e.pointerType === 'touch') return;
+      if (e.pointerType === 'touch') return;
       const btn = (e.target as HTMLElement | null)?.closest?.('[data-sheen-btn]') as HTMLElement | null;
       if (!btn) return;
       pendingBtn = btn;
@@ -108,18 +207,16 @@ export function App() {
       if (!ptrRaf) ptrRaf = requestAnimationFrame(flushPointer);
     };
 
-    updateScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
+    window.addEventListener('scroll', kick, { passive: true });
+    window.addEventListener('resize', kick, { passive: true });
     document.addEventListener('pointermove', onPointerMove, { passive: true });
 
     return () => {
       if (raf) cancelAnimationFrame(raf);
       if (ptrRaf) cancelAnimationFrame(ptrRaf);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('scroll', kick);
+      window.removeEventListener('resize', kick);
       document.removeEventListener('pointermove', onPointerMove);
-      io?.disconnect();
     };
   }, []);
 
