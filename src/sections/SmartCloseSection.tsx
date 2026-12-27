@@ -95,24 +95,24 @@ export function SmartCloseSection() {
                 >
                   ×
                 </button>
-                <strong style={{ fontSize: 14 }}>
+                <strong>
                   {selectedApp === 'safari' ? t.smartClose.safariWinTitle : 'Telegram'}
                 </strong>
-                <span style={{ width: 24 }} />
+                <span />
               </div>
 
               <div className="smart-demo-win__body">
                 {selectedApp === 'safari' ? (
                   <>
-                    <div className="win-bar-line win-bar-line--wide" style={{ height: 10 }} />
-                    <div className="win-bar-line" style={{ width: '90%', height: 8 }} />
-                    <div className="win-bar-line" style={{ width: '74%', height: 8 }} />
+                    <div className="win-bar-line win-bar-line--wide" />
+                    <div className="win-bar-line win-bar-line--90" />
+                    <div className="win-bar-line win-bar-line--74" />
                   </>
                 ) : (
                   <>
-                    <div className="win-bar-line win-bar-line--wide" style={{ height: 10 }} />
-                    <div className="win-bar-line" style={{ width: '64%', height: 8 }} />
-                    <div className="win-bar-line" style={{ width: '82%', height: 8 }} />
+                    <div className="win-bar-line win-bar-line--wide" />
+                    <div className="win-bar-line win-bar-line--64" />
+                    <div className="win-bar-line win-bar-line--82" />
                   </>
                 )}
               </div>

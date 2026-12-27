@@ -182,7 +182,7 @@ export function HeroSection() {
                 onClick={() => handleDockClick('Safari')}
                 aria-label="Safari"
               >
-                <img src="./assets/icons/safari.png" alt="" width={40} height={40} decoding="async" />
+                <img src="/assets/icons/safari.png" alt="" width={40} height={40} decoding="async" />
                 <span className={`mock-dock__dot ${activeApp === 'Safari' ? 'is-on' : ''}`} />
               </button>
 
@@ -195,15 +195,9 @@ export function HeroSection() {
                 onClick={() => handleDockClick('DockFlow')}
                 aria-label={t.hero.dockFlowAria}
               >
-                <span
-                  className="brand-mark"
-                  style={{
-                    background: 'transparent',
-                    color: activeApp === 'DockFlow' ? '#050506' : '#fff',
-                  }}
-                >
-                  <span className="brand-mark__win" style={{ background: 'currentColor' }} />
-                  <span className="brand-mark__dock" style={{ background: 'currentColor' }} />
+                <span className="brand-mark">
+                  <span className="brand-mark__win" />
+                  <span className="brand-mark__dock" />
                 </span>
                 <span className={`mock-dock__dot ${activeApp === 'DockFlow' ? 'is-on' : ''}`} />
               </button>
@@ -217,7 +211,7 @@ export function HeroSection() {
                 onClick={() => handleDockClick('Terminal')}
                 aria-label="Terminal"
               >
-                <img src="./assets/icons/terminal.png" alt="" width={40} height={40} decoding="async" />
+                <img src="/assets/icons/terminal.png" alt="" width={40} height={40} decoding="async" />
                 <span className={`mock-dock__dot ${activeApp === 'Terminal' ? 'is-on' : ''}`} />
               </button>
 
@@ -229,7 +223,7 @@ export function HeroSection() {
                 onClick={() => setMinimized((v) => !v)}
                 aria-label="Finder"
               >
-                <img src="./assets/icons/finder.png" alt="" width={40} height={40} decoding="async" />
+                <img src="/assets/icons/finder.png" alt="" width={40} height={40} decoding="async" />
                 <span className="mock-dock__dot" />
               </button>
 
@@ -239,7 +233,7 @@ export function HeroSection() {
                 onClick={() => setMinimized((v) => !v)}
                 aria-label={t.hero.notesName}
               >
-                <img src="./assets/icons/notes.png" alt="" width={40} height={40} decoding="async" />
+                <img src="/assets/icons/notes.png" alt="" width={40} height={40} decoding="async" />
               </button>
             </div>
           </div>

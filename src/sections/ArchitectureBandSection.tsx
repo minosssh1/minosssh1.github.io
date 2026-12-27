@@ -68,7 +68,7 @@ export function ArchitectureBandSection() {
 
       <div className="band-section__inner">
         <div className="site-container band-head">
-          <h2 className="section-heading reveal" style={{ marginBottom: 0 }}>
+          <h2 className="section-heading reveal">
             <strong>{t.architecture.headingS1}</strong>
             {t.architecture.headingMid1}
             <strong>{t.architecture.headingS2}</strong>
@@ -101,7 +101,7 @@ export function ArchitectureBandSection() {
 
         <div className="carousel-viewport reveal" ref={carouselRef}>
           <div className="carousel-track">
-            {ARCHITECTURE_CARDS.map((card, idx) => {
+            {ARCHITECTURE_CARDS.map((card) => {
               const isFlipped = !!flipped[card.id];
               const cardText =
                 t.architecture.cards[
@@ -113,7 +113,6 @@ export function ArchitectureBandSection() {
                   className={`flip-card ${card.isSecurityCard ? 'flip-card--security' : ''} ${
                     isFlipped ? 'is-flipped' : ''
                   }`}
-                  style={{ ['--entry-delay' as string]: `${idx * 65}ms` }}
                 >
                   <div className="flip-card__inner">
                     <div className="flip-card__face">
@@ -144,7 +143,7 @@ export function ArchitectureBandSection() {
                         <div className="flip-card__top">
                           <span className="flip-card__num">{card.num}</span>
                         </div>
-                        <h3 className="flip-card__title" style={{ marginTop: 14 }}>
+                        <h3 className="flip-card__title">
                           {cardText.title}
                         </h3>
                         <p className="flip-card__back-text">{cardText.backText}</p>

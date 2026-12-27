@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5179 --strictPort",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && vite build --ssr scripts/prerender.tsx && node node_modules/.vite/dockflow/prerender.mjs",
     "preview": "vite preview --port 4179"
   },
   "dependencies": {

@@ -2,8 +2,16 @@ import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig({
-  base: process.env.VITE_BASE_PATH || './',
+export default defineConfig(({ isSsrBuild }) => isSsrBuild ? {
+  plugins: [react()],
+  build: {
+    target: 'node22',
+    outDir: 'node_modules/.vite/dockflow',
+    copyPublicDir: false,
+    rollupOptions: { output: { entryFileNames: 'prerender.mjs' } },
+  },
+} : {
+  base: process.env.VITE_BASE_PATH || '/',
   plugins: [react()],
   server: {
     host: '127.0.0.1',

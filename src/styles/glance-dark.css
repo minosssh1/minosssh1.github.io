@@ -2803,3 +2803,27 @@ html.perf-lite .dock-nav {
     padding: 96px 0 118px;
   }
 }
+
+/* Static markup uses the same stylesheet as React under style-src 'self'. */
+.band-head .section-heading { margin-bottom: 0; }
+.flip-card__face--back .flip-card__title { margin-top: 14px; }
+.mock-dock__btn .brand-mark { background: transparent; color: #fff; }
+.mock-dock__btn.is-active .brand-mark { color: #050506; }
+.mock-dock__btn .brand-mark__win,
+.mock-dock__btn .brand-mark__dock { background: currentColor; }
+.genie-demo-dock .mock-dock__btn { width: 38px; height: 38px; }
+.genie-demo-dock .mock-dock__btn.is-active { width: 42px; height: 42px; }
+.smart-demo-win__head > strong,
+.popover-head > strong { font-size: 14px; }
+.smart-demo-win__head > span { width: 24px; }
+.smart-demo-win__body .win-bar-line { height: 8px; }
+.smart-demo-win__body .win-bar-line--wide { height: 10px; }
+.win-bar-line--90 { width: 90%; }
+.win-bar-line--74 { width: 74%; }
+.win-bar-line--64 { width: 64%; }
+.win-bar-line--82 { width: 82%; }
+.midclick-dock-box > div:first-child > strong { font-size: 18px; }
+.midclick-dock-box > div:first-child > p { margin: 6px 0 0; font-size: 14px; color: var(--ink-55); }
+.sub-card > div:first-child > h3 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.02em; }
+.sub-card > div:first-child > p { margin: 0; font-size: 14.5px; color: var(--ink-55); line-height: 1.5; }
+.popover-head > strong > span { color: rgba(255,255,255,0.4); font-weight: 400; }

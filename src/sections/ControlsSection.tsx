@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { DOCKFLOW_META, MIDDLE_CLICK_ACTIONS, type MiddleClickAction } from '../data/dockflowData';
-import { useI18n } from '../i18n/I18nContext';
+import { localePath, useI18n } from '../i18n/I18nContext';
 import { LOCALE_LIST } from '../i18n/translations';
 
 type DemoAppId = 'finder' | 'safari' | 'terminal' | 'notes';
 
 const DOCK_DEMO_APPS: { id: DemoAppId; icon: string }[] = [
-  { id: 'finder', icon: './assets/icons/finder.png' },
-  { id: 'safari', icon: './assets/icons/safari.png' },
-  { id: 'terminal', icon: './assets/icons/terminal.png' },
-  { id: 'notes', icon: './assets/icons/notes.png' },
+  { id: 'finder', icon: '/assets/icons/finder.png' },
+  { id: 'safari', icon: '/assets/icons/safari.png' },
+  { id: 'terminal', icon: '/assets/icons/terminal.png' },
+  { id: 'notes', icon: '/assets/icons/notes.png' },
 ];
 
 type ToastState =
@@ -19,7 +19,7 @@ type ToastState =
   | { kind: 'fired'; appId: DemoAppId; actionId: MiddleClickAction };
 
 export function ControlsSection() {
-  const { locale, setLocale, t } = useI18n();
+  const { locale, t } = useI18n();
   const [action, setAction] = useState<MiddleClickAction>('newWindow');
   const [toastState, setToastState] = useState<ToastState>({ kind: 'initial' });
   const [popTab, setPopTab] = useState<'rules' | 'excl' | 'sys'>('rules');
@@ -65,8 +65,8 @@ export function ControlsSection() {
         <div className="controls-wide reveal">
           <div className="midclick-dock-box">
             <div>
-              <strong style={{ fontSize: 18 }}>{t.controls.midclickTitle}</strong>
-              <p style={{ margin: '6px 0 0', fontSize: 14, color: 'rgba(255,255,255,0.55)' }}>
+              <strong>{t.controls.midclickTitle}</strong>
+              <p>
                 {t.controls.midclickDesc}
               </p>
             </div>
@@ -125,26 +125,25 @@ export function ControlsSection() {
         <div className="controls-subgrid">
           <div className="sub-card reveal">
             <div>
-              <h3 style={{ margin: '0 0 8px', fontSize: 22, letterSpacing: '-0.02em' }}>
+              <h3>
                 {t.controls.langsTitle}
               </h3>
-              <p style={{ margin: 0, fontSize: 14.5, color: 'rgba(255,255,255,0.55)', lineHeight: 1.5 }}>
+              <p>
                 {t.controls.langsDesc}
               </p>
             </div>
 
-            <div className="locale-pills" role="tablist" aria-label={t.controls.langTabsAria}>
+            <div className="locale-pills" role="group" aria-label={t.controls.langTabsAria}>
               {LOCALE_LIST.map((loc) => (
-                <button
+                <a
                   key={loc.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={locale === loc.id}
+                  href={localePath(loc.id) + '#controls'}
+                  lang={loc.id === 'zh' ? 'zh-Hans' : loc.id}
+                  aria-current={locale === loc.id ? 'page' : undefined}
                   className={`locale-btn ${locale === loc.id ? 'is-active' : ''}`}
-                  onClick={() => setLocale(loc.id)}
                 >
                   {loc.nativeName}
-                </button>
+                </a>
               ))}
             </div>
 
@@ -159,19 +158,19 @@ export function ControlsSection() {
 
           <div className="sub-card reveal reveal-d1">
             <div>
-              <h3 style={{ margin: '0 0 8px', fontSize: 22, letterSpacing: '-0.02em' }}>
+              <h3>
                 {t.controls.popoverTitle}
               </h3>
-              <p style={{ margin: 0, fontSize: 14.5, color: 'rgba(255,255,255,0.55)', lineHeight: 1.5 }}>
+              <p>
                 {t.controls.popoverDesc}
               </p>
             </div>
 
             <div className="popover-mock">
               <div className="popover-head">
-                <strong style={{ fontSize: 14 }}>
+                <strong>
                   DockFlow{' '}
-                  <span style={{ color: 'rgba(255,255,255,0.4)', fontWeight: 400 }}>
+                  <span>
                     v{DOCKFLOW_META.version}
                   </span>
                 </strong>

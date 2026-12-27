@@ -1,23 +1,25 @@
 import { ChevronDown, Download, ExternalLink } from 'lucide-react';
-import { DOCKFLOW_META, FAQ_ITEMS, INSTALL_STEPS } from '../data/dockflowData';
+import { useI18n } from '../i18n/I18nContext';
+import { DOCKFLOW_META } from '../data/dockflowData';
 
 /**
  * Clean editorial heading + compact 3-step install guide inside sticky left aside
  * (replaces Glance's vertical bold-initial F/A/Q heading).
  */
 export function FaqSection() {
+  const { t: { faq } } = useI18n();
   return (
     <section id="faq" className="section-faq">
       <div className="site-container faq-grid">
         <aside className="faq-aside reveal">
           <h2 className="faq-title-clean">
-            Ответы на
+            {faq.titleLine1}
             <br />
-            <strong>частые вопросы.</strong>
+            <strong>{faq.titleStrong}</strong>
           </h2>
 
           <ol className="faq-install">
-            {INSTALL_STEPS.map((step) => (
+            {faq.installSteps.map((step) => (
               <li key={step.num} className="faq-install__item">
                 <span className="faq-install__num">{step.num}</span>
                 <div>
@@ -36,7 +38,7 @@ export function FaqSection() {
               data-sheen-btn
             >
               <Download size={16} aria-hidden="true" />
-              <span>Скачать DMG</span>
+              <span>{faq.downloadDmg}</span>
             </a>
             <a
               href={DOCKFLOW_META.releasesUrl}
@@ -44,14 +46,14 @@ export function FaqSection() {
               rel="noopener noreferrer"
               className="pill-btn pill-btn--glass"
             >
-              <span>GitHub</span>
+              <span>{faq.github}</span>
               <ExternalLink size={15} aria-hidden="true" />
             </a>
           </div>
         </aside>
 
         <div className="faq-list reveal reveal-d1">
-          {FAQ_ITEMS.map((item) => (
+          {faq.items.map((item) => (
             <details className="faq-item" key={item.q}>
               <summary>
                 <span>{item.q}</span>

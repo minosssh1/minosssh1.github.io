@@ -139,20 +139,18 @@ export function DesignBentoSection() {
                 <button
                   type="button"
                   className="mock-dock__btn"
-                  style={{ width: 38, height: 38 }}
                   onClick={() => setMinimized((v) => !v)}
                   aria-label="Safari"
                 >
-                  <img src="./assets/icons/safari.png" alt="" width={29} height={29} loading="lazy" decoding="async" />
+                  <img src="/assets/icons/safari.png" alt="" width={29} height={29} loading="lazy" decoding="async" />
                 </button>
                 <button
                   type="button"
                   className="mock-dock__btn is-active"
-                  style={{ width: 42, height: 42 }}
                   onClick={() => setMinimized((v) => !v)}
                   aria-label={t.design.toggleMinimizeAria}
                 >
-                  <span className="brand-mark" style={{ background: 'transparent', color: '#050506' }}>
+                  <span className="brand-mark">
                     <span className="brand-mark__win" />
                     <span className="brand-mark__dock" />
                   </span>
@@ -161,11 +159,10 @@ export function DesignBentoSection() {
                 <button
                   type="button"
                   className="mock-dock__btn"
-                  style={{ width: 38, height: 38 }}
                   onClick={() => setMinimized((v) => !v)}
                   aria-label="Terminal"
                 >
-                  <img src="./assets/icons/terminal.png" alt="" width={29} height={29} loading="lazy" decoding="async" />
+                  <img src="/assets/icons/terminal.png" alt="" width={29} height={29} loading="lazy" decoding="async" />
                 </button>
               </div>
             </div>

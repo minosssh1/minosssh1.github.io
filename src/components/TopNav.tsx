@@ -10,7 +10,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { DOCKFLOW_META } from '../data/dockflowData';
-import { useI18n } from '../i18n/I18nContext';
+import { localePath, useI18n } from '../i18n/I18nContext';
 import { LOCALE_LIST } from '../i18n/translations';
 
 /**
@@ -18,7 +18,7 @@ import { LOCALE_LIST } from '../i18n/translations';
  * and an integrated 4-language floating popover menu.
  */
 export function TopNav() {
-  const { locale, setLocale, t } = useI18n();
+  const { locale, t } = useI18n();
   const [langOpen, setLangOpen] = useState(false);
   const langWrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -75,24 +75,20 @@ export function TopNav() {
 
         <div className="dock-lang-wrap" ref={langWrapRef}>
           {langOpen && (
-            <div className="dock-lang-menu" role="menu" aria-label={t.nav.languageMenuAria}>
+            <div className="dock-lang-menu" role="group" aria-label={t.nav.languageMenuAria}>
               {LOCALE_LIST.map((item) => {
                 const active = item.id === locale;
                 return (
-                  <button
+                  <a
                     key={item.id}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={active}
+                    href={localePath(item.id)}
+                    lang={item.id === 'zh' ? 'zh-Hans' : item.id}
+                    aria-current={active ? 'page' : undefined}
                     className={`dock-lang-option ${active ? 'is-active' : ''}`}
-                    onClick={() => {
-                      setLocale(item.id);
-                      setLangOpen(false);
-                    }}
                   >
                     <span>{item.nativeName}</span>
                     {active && <Check size={14} strokeWidth={2.4} aria-hidden="true" />}
-                  </button>
+                  </a>
                 );
               })}
             </div>
@@ -102,7 +98,6 @@ export function TopNav() {
             type="button"
             className={`dock-nav__item dock-lang-btn ${langOpen ? 'is-open' : ''}`}
             aria-label={t.nav.languageAria}
-            aria-haspopup="menu"
             aria-expanded={langOpen}
             onClick={() => setLangOpen((v) => !v)}
           >
