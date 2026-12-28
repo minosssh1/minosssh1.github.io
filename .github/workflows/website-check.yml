@@ -1,0 +1,42 @@
+name: Check DockFlow Website
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Audit dependencies (high and critical)
+        run: npm audit --audit-level=high
+      - name: Build root site with prerendered locales
+        env:
+          VITE_BASE_PATH: /
+        run: npm run build
+      - name: Verify generated localized pages and sitemap
+        run: |
+          set -euo pipefail
+          origin=https://minosssh1.github.io
+          for path in / /en/ /uk/ /zh/; do
+            file="dist${path}index.html"
+            test -s "$file"
+            grep -Fq "<link rel=\"canonical\" href=\"${origin}${path}\"" "$file"
+            grep -Fq "<loc>${origin}${path}</loc>" dist/sitemap.xml
+          done
+          grep -Fq "Sitemap: ${origin}/sitemap.xml" dist/robots.txt

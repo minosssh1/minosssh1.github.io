@@ -4,7 +4,24 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      pages-actions:
+        patterns:
+          - actions/configure-pages
+          - actions/upload-pages-artifact
+          - actions/deploy-pages
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    groups:
+      react-stack:
+        patterns:
+          - react
+          - react-dom
+          - '@types/react'
+          - '@types/react-dom'
+      vite-stack:
+        patterns:
+          - vite
+          - '@vitejs/plugin-react'
