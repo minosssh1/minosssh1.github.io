@@ -42,6 +42,10 @@ interface RevealItem {
   el: HTMLElement;
   docTop: number;
   height: number;
+  isSticky: boolean;
+  stickyTop: number;
+  parentTop: number;
+  parentBottom: number;
   cur: number;
   target: number;
   dir: number;
@@ -80,6 +84,10 @@ export function App() {
         el,
         docTop: 0,
         height: 0,
+        isSticky: false,
+        stickyTop: 0,
+        parentTop: 0,
+        parentBottom: 0,
         cur: 0,
         target: 0,
         dir: 1,
@@ -108,7 +116,21 @@ export function App() {
       vh = window.innerHeight || 1;
       for (let i = 0; i < items.length; i++) {
         const item = items[i];
-        item.docTop = getDocumentTop(item.el);
+        const cs = getComputedStyle(item.el);
+        const parent = item.el.parentElement;
+        if (cs.position === 'sticky' && parent) {
+          item.isSticky = true;
+          item.stickyTop = parseFloat(cs.top) || 0;
+          item.parentTop = getDocumentTop(parent);
+          item.parentBottom = item.parentTop + parent.offsetHeight;
+          item.docTop = item.parentTop;
+        } else {
+          item.isSticky = false;
+          item.stickyTop = 0;
+          item.parentTop = 0;
+          item.parentBottom = 0;
+          item.docTop = getDocumentTop(item.el);
+        }
         item.height = item.el.offsetHeight;
       }
       if (bandEl) {
@@ -148,7 +170,11 @@ export function App() {
       const scrollY = window.scrollY;
       for (let i = 0; i < items.length; i++) {
         const item = items[i];
-        const top = item.docTop - scrollY;
+        let top = item.docTop - scrollY;
+        if (item.isSticky) {
+          const maxStickyTop = item.parentBottom - scrollY - item.height;
+          top = Math.min(Math.max(item.stickyTop, top), maxStickyTop);
+        }
         const bottom = top + item.height;
 
         let enterP = clamp01((vh * (1.03 - item.delayBias) - top) / (vh * 0.30));

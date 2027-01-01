@@ -43,11 +43,6 @@ html.perf-lite [data-window-edge]::before {
   display: none;
 }
 
-/* Softly desaturated app icons (natural, never harsh) */
-.mock-dock__btn img {
-  filter: saturate(0.75) brightness(1.02);
-}
-
 /* ==========================================================================
    DE-BOXED HERO: Open floating spatial desktop with layered ghost windows
    ========================================================================== */
@@ -1199,7 +1194,23 @@ html.perf-lite [data-concept='mist'] .dock-island {
 .mac-app-icon {
   display: block;
   flex-shrink: 0;
+  object-fit: contain;
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.28));
+}
+
+.mock-dock__btn .mac-app-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.exc-app-icon-wrap .mac-app-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.df-app__excl-app .mac-app-icon {
+  width: 22px;
+  height: 22px;
 }
 
 [data-concept='mist'] .mac-app-icon {

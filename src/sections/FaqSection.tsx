@@ -52,9 +52,9 @@ export function FaqSection() {
           </div>
         </aside>
 
-        <div className="faq-list reveal reveal-d1">
+        <div className="faq-list">
           {t.faq.items.map((item) => (
-            <details className="faq-item" key={item.q}>
+            <details className="faq-item reveal" key={item.q}>
               <summary>
                 <span>{item.q}</span>
                 <ChevronDown size={20} className="faq-item__chev" aria-hidden="true" />
