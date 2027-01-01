@@ -491,7 +491,10 @@ html.perf-lite [data-concept='mist'] .dock-island {
   position: absolute !important;
   inset: 0;
   overflow: hidden;
-  transition: border-color 0.28s ease;
+  transition:
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease;
 }
 
 .flip-card:hover .flip-card__face {
