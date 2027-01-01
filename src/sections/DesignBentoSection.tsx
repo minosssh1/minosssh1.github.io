@@ -1,41 +1,94 @@
-import { useRef, useState } from 'react';
-import { MacGenieWindow } from '../components/MacGenieWindow';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Wifi } from 'lucide-react';
+import { DockFlowMenuIcon } from '../components/MacAppIcon';
 import { useI18n } from '../i18n/I18nContext';
 
+type WebkitForceEvent = MouseEvent & { webkitForce?: number };
+
 /**
- * Inverted bento rhythm (2 stacked tactile cards LEFT, tall interactive Genie stage RIGHT)
- * with authentic macOS Genie canvas warp + real vibration fallback on Force Touch card.
+ * Compact 2-card design row (tall Genie preview window removed for tighter rhythm):
+ *   Left:  Native macOS menu-bar utility card
+ *   Right: Real cross-device Force Touch pad
+ *     - iOS 17.4+ / 18+ Safari: direct full-area <label><input type="checkbox" switch /></label>
+ *       so the user's real finger tap fires native hardware Taptic Engine haptics.
+ *     - Android Chrome/Edge/Firefox: synchronous navigator.vibrate([18, 22, 14]).
+ *     - macOS Safari Force Touch trackpad: webkitmouseforcewillbegin / changed / down / up
+ *       maps real finger pressure to --force-p (0..1) and fires deep burst on Force Click.
  */
 export function DesignBentoSection() {
   const { t } = useI18n();
-  const [mode, setMode] = useState<'genie' | 'instant'>('genie');
-  const [minimized, setMinimized] = useState(false);
+  const padRef = useRef<HTMLDivElement | null>(null);
   const [toggles, setToggles] = useState([true, true, true]);
   const [pulseCount, setPulseCount] = useState(0);
   const [pressed, setPressed] = useState(false);
-  const iosSwitchLabelRef = useRef<HTMLLabelElement | null>(null);
 
-  const toggleMode = (next: 'genie' | 'instant') => {
-    setMode(next);
-    setMinimized(true);
-    window.setTimeout(() => setMinimized(false), next === 'genie' ? 680 : 240);
-  };
-
-  const triggerHaptic = () => {
-    setPulseCount((c) => c + 1);
-    setPressed(true);
-    window.setTimeout(() => setPressed(false), 180);
-
+  const fireVibrate = () => {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
       try {
-        navigator.vibrate([18, 24, 12]);
+        navigator.vibrate([18, 22, 14]);
       } catch {
         // Ignore blocked vibration calls
       }
     }
-
-    iosSwitchLabelRef.current?.click();
   };
+
+  const fireHapticPulse = useCallback(() => {
+    fireVibrate();
+    setPulseCount((c) => c + 1);
+    setPressed(true);
+    window.setTimeout(() => setPressed(false), 180);
+  }, []);
+
+  // Bind macOS Safari Force Touch pressure listeners on the trackpad surface
+  useEffect(() => {
+    const pad = padRef.current;
+    if (!pad) return;
+
+    const setPressure = (p: number) => {
+      const clamped = Math.max(0, Math.min(1, p));
+      pad.style.setProperty('--force-p', clamped.toFixed(3));
+    };
+
+    const onForceWillBegin = (ev: Event) => {
+      // Enable continuous Force Touch pressure tracking without Dictionary Lookup popup
+      ev.preventDefault();
+    };
+
+    const onForceChanged = (ev: Event) => {
+      const e = ev as WebkitForceEvent;
+      if (typeof e.webkitForce === 'number') {
+        // macOS Safari: 1.0 = normal click threshold, 2.0+ = Force Click
+        setPressure((e.webkitForce - 0.9) / 1.4);
+      }
+    };
+
+    const onForceDown = () => {
+      setPressure(1);
+      fireHapticPulse();
+    };
+
+    const onForceReset = () => {
+      setPressure(0);
+    };
+
+    pad.addEventListener('webkitmouseforcewillbegin', onForceWillBegin);
+    pad.addEventListener('webkitmouseforcechanged', onForceChanged);
+    pad.addEventListener('webkitmouseforcedown', onForceDown);
+    pad.addEventListener('webkitmouseforceup', onForceReset);
+    pad.addEventListener('pointerup', onForceReset);
+    pad.addEventListener('pointercancel', onForceReset);
+    pad.addEventListener('pointerleave', onForceReset);
+
+    return () => {
+      pad.removeEventListener('webkitmouseforcewillbegin', onForceWillBegin);
+      pad.removeEventListener('webkitmouseforcechanged', onForceChanged);
+      pad.removeEventListener('webkitmouseforcedown', onForceDown);
+      pad.removeEventListener('webkitmouseforceup', onForceReset);
+      pad.removeEventListener('pointerup', onForceReset);
+      pad.removeEventListener('pointercancel', onForceReset);
+      pad.removeEventListener('pointerleave', onForceReset);
+    };
+  }, [fireHapticPulse]);
 
   return (
     <section id="design" className="section-design">
@@ -49,14 +102,23 @@ export function DesignBentoSection() {
           {t.design.headingAfter2}
         </h2>
 
-        <div className="bento-grid bento-grid--flipped">
-          {/* Left-top card: Native macOS menu-bar utility */}
-          <div className="bento-card bento-card--native reveal">
-            <div className="bento-native-head">
-              <h3 className="bento-card__title-side">{t.design.nativeTitle}</h3>
+        <div className="bento-grid bento-grid--compact">
+          {/* Left card: Native macOS menu-bar utility */}
+          <div className="bento-card bento-card--native reveal" data-window-edge>
+            <div className="native-top-bar" aria-hidden="true">
+              <span className="native-top-bar__app">{t.design.nativeTitle}</span>
+              <span className="native-top-bar__right">
+                <span className="native-top-bar__df is-active">
+                  <DockFlowMenuIcon size={12} />
+                </span>
+                <Wifi size={11} strokeWidth={2} />
+                <span>21:25</span>
+              </span>
             </div>
 
-            <div className="bento-native-win" aria-label={t.design.nativeWinAria}>
+            <p className="bento-native-desc">{t.controls.popoverDesc}</p>
+
+            <div className="bento-native-win" data-window-edge aria-label={t.design.nativeWinAria}>
               {t.design.nativeToggles.map((label, idx) => (
                 <div className="mini-toggle-row" key={idx}>
                   <span>{label}</span>
@@ -74,130 +136,39 @@ export function DesignBentoSection() {
             </div>
           </div>
 
-          {/* Left-bottom card: Force Touch interactive trackpad with real vibration trigger */}
-          <div
-            className="bento-card bento-card--haptic reveal reveal-d1"
-            onClick={triggerHaptic}
-            role="button"
-            tabIndex={0}
-            aria-label={t.design.hapticAria}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                triggerHaptic();
-              }
-            }}
-          >
-            <label
-              ref={iosSwitchLabelRef}
-              className="sr-only-haptic"
-              aria-hidden="true"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <input type="checkbox" {...({ switch: '' } as Record<string, string>)} tabIndex={-1} />
-            </label>
-
+          {/* Right card: Real Force Touch / Taptic Engine pad */}
+          <div className="bento-card bento-card--haptic reveal reveal-d1" data-window-edge>
             <h3 className="bento-haptic__title">
               <strong>{t.design.hapticStrong}</strong>
               {t.design.hapticAfter}
             </h3>
 
-            <div className={`trackpad-pad ${pressed ? 'is-pressed' : ''}`} key={pulseCount}>
-              <span className={`trackpad-ring ${pulseCount > 0 ? 'is-pulsing' : ''}`} />
-              <span className={`trackpad-ring trackpad-ring--2 ${pulseCount > 0 ? 'is-pulsing' : ''}`} />
-              <span className={`trackpad-ring trackpad-ring--3 ${pulseCount > 0 ? 'is-pulsing' : ''}`} />
+            <div
+              ref={padRef}
+              className={`trackpad-pad ${pressed ? 'is-pressed' : ''}`}
+              onPointerDown={() => fireVibrate()}
+            >
+              {/* Direct-hit native iOS 17.4+ switch overlay for real Taptic Engine feedback */}
+              <label className="haptic-ios-overlay" aria-label={t.design.hapticAria}>
+                <input
+                  type="checkbox"
+                  className="haptic-ios-input"
+                  {...({ switch: '' } as Record<string, string>)}
+                  onChange={() => fireHapticPulse()}
+                />
+              </label>
+
+              <span className="trackpad-reticle" aria-hidden="true" />
+              <span className="trackpad-rings" key={pulseCount} aria-hidden="true">
+                <span className={`trackpad-ring ${pulseCount > 0 ? 'is-pulsing' : ''}`} />
+                <span className={`trackpad-ring trackpad-ring--2 ${pulseCount > 0 ? 'is-pulsing' : ''}`} />
+                <span className={`trackpad-ring trackpad-ring--3 ${pulseCount > 0 ? 'is-pulsing' : ''}`} />
+              </span>
               <span className="trackpad-label">
                 {pulseCount > 0
                   ? t.design.hapticTriggered.replace('{n}', String(pulseCount))
                   : t.design.hapticIdle}
               </span>
-            </div>
-          </div>
-
-          {/* Right tall interactive card: authentic macOS Genie vs Instant playground */}
-          <div className="bento-card bento-card--tall reveal reveal-d2">
-            <div className="card-menubar" aria-hidden="true">
-              <span>DockFlow</span>
-              <span>
-                {t.design.modePrefix} · {mode === 'genie' ? t.design.modeGenie : t.design.modeInstant}
-              </span>
-            </div>
-
-            <div className="bento-tall__stage">
-              <MacGenieWindow
-                variant="compact"
-                mode={mode}
-                appName="DockFlow"
-                minimized={minimized}
-                targetXFrac={0.5}
-                dockYFrac={0.73}
-                ariaLabel={`DockFlow — ${minimized ? t.hero.windowMinimized : t.hero.windowOpen}`}
-                onClick={() => setMinimized((v) => !v)}
-              />
-
-              <div className="genie-demo-dock">
-                <button
-                  type="button"
-                  className="mock-dock__btn"
-                  onClick={() => setMinimized((v) => !v)}
-                  aria-label="Safari"
-                >
-                  <img src="/assets/icons/safari.png" alt="" width={29} height={29} loading="lazy" decoding="async" />
-                </button>
-                <button
-                  type="button"
-                  className="mock-dock__btn is-active"
-                  onClick={() => setMinimized((v) => !v)}
-                  aria-label={t.design.toggleMinimizeAria}
-                >
-                  <span className="brand-mark">
-                    <span className="brand-mark__win" />
-                    <span className="brand-mark__dock" />
-                  </span>
-                  <span className="mock-dock__dot is-on" />
-                </button>
-                <button
-                  type="button"
-                  className="mock-dock__btn"
-                  onClick={() => setMinimized((v) => !v)}
-                  aria-label="Terminal"
-                >
-                  <img src="/assets/icons/terminal.png" alt="" width={29} height={29} loading="lazy" decoding="async" />
-                </button>
-              </div>
-            </div>
-
-            <div className="bento-tall__footer">
-              <p className="bento-tall__caption">
-                <strong>{t.design.genieCaptionStrong}</strong>
-                {t.design.genieCaptionAfter}
-              </p>
-
-              <div
-                className={`seg-toggle ${mode === 'instant' ? 'is-right' : ''}`}
-                role="radiogroup"
-                aria-label={t.design.modeGroupAria}
-              >
-                <span className="seg-toggle__thumb" aria-hidden="true" />
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={mode === 'genie'}
-                  className={`seg-toggle__btn ${mode === 'genie' ? 'is-active' : ''}`}
-                  onClick={() => toggleMode('genie')}
-                >
-                  {t.design.modeGenie}
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={mode === 'instant'}
-                  className={`seg-toggle__btn ${mode === 'instant' ? 'is-active' : ''}`}
-                  onClick={() => toggleMode('instant')}
-                >
-                  {t.design.modeInstant}
-                </button>
-              </div>
             </div>
           </div>
         </div>

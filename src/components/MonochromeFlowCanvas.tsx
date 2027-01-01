@@ -1,16 +1,12 @@
 import { useEffect, useRef } from 'react';
+import { CONCEPT_PALETTES, getActiveConcept } from '../concept';
 
 interface Props {
   variant?: 'hero' | 'footer';
   className?: string;
 }
 
-/**
- * Ultra-lightweight atmospheric monochrome flow backdrop.
- * Pre-bakes a single soft silver-smoke radial orb sprite once on mount and
- * stamps 3 sprites at 160x96 with zero per-frame gradient allocations or CSS blur.
- */
-function createOrbSprite(): HTMLCanvasElement {
+function createOrbSprite(rgb: [number, number, number]): HTMLCanvasElement {
   const size = 128;
   const off = document.createElement('canvas');
   off.width = size;
@@ -18,13 +14,14 @@ function createOrbSprite(): HTMLCanvasElement {
   const octx = off.getContext('2d');
   if (!octx) return off;
 
+  const [cr, cg, cb] = rgb;
   const r = size / 2;
   const grad = octx.createRadialGradient(r, r, 0, r, r, r);
-  grad.addColorStop(0, 'rgba(214, 214, 222, 1)');
-  grad.addColorStop(0.28, 'rgba(148, 148, 156, 0.62)');
-  grad.addColorStop(0.58, 'rgba(74, 74, 82, 0.26)');
-  grad.addColorStop(0.84, 'rgba(28, 28, 32, 0.08)');
-  grad.addColorStop(1, 'rgba(5, 5, 6, 0)');
+  grad.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, 1)`);
+  grad.addColorStop(0.3, `rgba(${cr}, ${cg}, ${cb}, 0.58)`);
+  grad.addColorStop(0.62, `rgba(${cr}, ${cg}, ${cb}, 0.22)`);
+  grad.addColorStop(0.86, `rgba(${cr}, ${cg}, ${cb}, 0.06)`);
+  grad.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0)`);
   octx.fillStyle = grad;
   octx.fillRect(0, 0, size, size);
   return off;
@@ -39,36 +36,41 @@ export function MonochromeFlowCanvas({ variant = 'hero', className = '' }: Props
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
 
+    const palette = CONCEPT_PALETTES[getActiveConcept()];
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isLite = document.documentElement.classList.contains('perf-lite');
-    const frameIntervalMs = isLite ? 72 : 50; // 14fps lite, 20fps standard
+    const frameIntervalMs = isLite ? 72 : 50;
 
     const width = 160;
     const height = 96;
     canvas.width = width;
     canvas.height = height;
 
-    const orbSprite = createOrbSprite();
+    const primarySprite = createOrbSprite(palette.orbPrimary);
+    const accentSprite = createOrbSprite(palette.orbAccent);
+
     let visible = true;
+    let scrolling = false;
+    let scrollTimer = 0;
     let raf = 0;
     let lastDraw = 0;
 
     const draw = (tSec: number) => {
       ctx.globalAlpha = 1;
-      ctx.fillStyle = '#050506';
+      ctx.fillStyle = palette.canvasBg;
       ctx.fillRect(0, 0, width, height);
 
       const orbs =
         variant === 'hero'
           ? [
-              { x: 0.24 + Math.sin(tSec * 0.26) * 0.14, y: 0.22 + Math.cos(tSec * 0.20) * 0.11, r: 0.68, a: 0.24 },
-              { x: 0.72 + Math.cos(tSec * 0.21) * 0.14, y: 0.16 + Math.sin(tSec * 0.24) * 0.10, r: 0.62, a: 0.19 },
-              { x: 0.50 + Math.sin(tSec * 0.18 + 1.4) * 0.16, y: 0.42 + Math.cos(tSec * 0.22) * 0.10, r: 0.56, a: 0.14 },
+              { x: 0.24 + Math.sin(tSec * 0.24) * 0.13, y: 0.24 + Math.cos(tSec * 0.19) * 0.10, r: 0.72, a: palette.orbAlphas[0], sprite: primarySprite },
+              { x: 0.74 + Math.cos(tSec * 0.20) * 0.13, y: 0.18 + Math.sin(tSec * 0.23) * 0.09, r: 0.64, a: palette.orbAlphas[1], sprite: accentSprite },
+              { x: 0.50 + Math.sin(tSec * 0.17 + 1.4) * 0.15, y: 0.44 + Math.cos(tSec * 0.21) * 0.09, r: 0.58, a: palette.orbAlphas[2], sprite: primarySprite },
             ]
           : [
-              { x: 0.50 + Math.sin(tSec * 0.22) * 0.15, y: 0.70 + Math.cos(tSec * 0.19) * 0.08, r: 0.78, a: 0.30 },
-              { x: 0.22 + Math.cos(tSec * 0.20) * 0.13, y: 0.78 + Math.sin(tSec * 0.26) * 0.08, r: 0.58, a: 0.22 },
-              { x: 0.78 + Math.sin(tSec * 0.25) * 0.12, y: 0.74 + Math.cos(tSec * 0.20) * 0.08, r: 0.60, a: 0.22 },
+              { x: 0.50 + Math.sin(tSec * 0.21) * 0.14, y: 0.70 + Math.cos(tSec * 0.18) * 0.08, r: 0.80, a: palette.orbAlphas[0] * 1.15, sprite: primarySprite },
+              { x: 0.24 + Math.cos(tSec * 0.19) * 0.12, y: 0.78 + Math.sin(tSec * 0.25) * 0.08, r: 0.60, a: palette.orbAlphas[1] * 1.1, sprite: accentSprite },
+              { x: 0.78 + Math.sin(tSec * 0.24) * 0.11, y: 0.74 + Math.cos(tSec * 0.19) * 0.08, r: 0.62, a: palette.orbAlphas[2] * 1.1, sprite: primarySprite },
             ];
 
       const maxDim = Math.max(width, height);
@@ -77,7 +79,7 @@ export function MonochromeFlowCanvas({ variant = 'hero', className = '' }: Props
         const dx = b.x * width - diam * 0.5;
         const dy = b.y * height - diam * 0.5;
         ctx.globalAlpha = b.a;
-        ctx.drawImage(orbSprite, dx, dy, diam, diam);
+        ctx.drawImage(b.sprite, dx, dy, diam, diam);
       }
       ctx.globalAlpha = 1;
     };
@@ -85,8 +87,14 @@ export function MonochromeFlowCanvas({ variant = 'hero', className = '' }: Props
     draw(0);
     if (reduced) return;
 
+    const resumeIfReady = () => {
+      if (visible && !scrolling && document.visibilityState === 'visible' && !raf) {
+        raf = requestAnimationFrame(loop);
+      }
+    };
+
     const loop = (now: number) => {
-      if (visible && document.visibilityState === 'visible') {
+      if (visible && !scrolling && document.visibilityState === 'visible') {
         if (now - lastDraw >= frameIntervalMs) {
           lastDraw = now;
           draw(now * 0.001);
@@ -98,27 +106,40 @@ export function MonochromeFlowCanvas({ variant = 'hero', className = '' }: Props
     };
     raf = requestAnimationFrame(loop);
 
+    const onScroll = () => {
+      scrolling = true;
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+      if (scrollTimer) window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(() => {
+        scrolling = false;
+        scrollTimer = 0;
+        resumeIfReady();
+      }, 150);
+    };
+
     const io = new IntersectionObserver(
       (entries) => {
         visible = entries[0]?.isIntersecting ?? true;
-        if (visible && !raf && document.visibilityState === 'visible') {
-          raf = requestAnimationFrame(loop);
-        }
+        resumeIfReady();
       },
       { threshold: 0.02 }
     );
     io.observe(canvas);
 
     const onVis = () => {
-      if (document.visibilityState === 'visible' && visible && !raf) {
-        raf = requestAnimationFrame(loop);
-      }
+      resumeIfReady();
     };
+    window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('visibilitychange', onVis);
 
     return () => {
       if (raf) cancelAnimationFrame(raf);
+      if (scrollTimer) window.clearTimeout(scrollTimer);
       io.disconnect();
+      window.removeEventListener('scroll', onScroll);
       document.removeEventListener('visibilitychange', onVis);
     };
   }, [variant]);

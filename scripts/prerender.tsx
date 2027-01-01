@@ -50,7 +50,7 @@ for (const { id } of LOCALE_LIST) {
   const body = renderToString(<I18nProvider locale={id} t={t}><App /></I18nProvider>);
   const data = JSON.stringify(t).replaceAll('<', '\\u003c');
   const html = template
-    .replace('<html lang="ru">', `<html lang="${t.meta.htmlLang}">`)
+    .replace('<html lang="ru">', `<html lang="${t.meta.htmlLang}" data-concept="air">`)
     .replace(seo, () => head)
     .replace(root, () => `<div id="root">${body}</div>\n    <script type="application/json" id="page-data">${data}</script>`);
   const dir = 'dist' + localePath(id);

@@ -3,6 +3,8 @@ import { createRoot, hydrateRoot } from 'react-dom/client';
 import '@fontsource-variable/manrope';
 import '@fontsource/jetbrains-mono/400.css';
 import './styles/glance-dark.css';
+import './styles/concepts.css';
+import { initConcept } from './concept';
 import { I18nProvider, localePath } from './i18n/I18nContext';
 import { LOCALE_LIST, TRANSLATIONS, type SiteTranslation } from './i18n/translations';
 import App from './App';
@@ -34,6 +36,7 @@ function start() {
     ? TRANSLATIONS[locale]
     : JSON.parse(document.getElementById('page-data')!.textContent!);
   document.documentElement.dataset.app = 'dockflow';
+  initConcept();
   const tree = (
     <StrictMode>
       <I18nProvider locale={locale} t={t}><App /></I18nProvider>

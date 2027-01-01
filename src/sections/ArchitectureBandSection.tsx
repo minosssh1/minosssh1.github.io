@@ -19,7 +19,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { SiteTranslation } from '../i18n/translations';
 
 function renderIcon(kind: ArchitectureCard['icon']) {
-  const props = { size: 26, strokeWidth: 1.75 };
+  const props = { size: 26, strokeWidth: 1.55 };
   switch (kind) {
     case 'cpu':
       return <Cpu {...props} />;

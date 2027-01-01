@@ -15,7 +15,7 @@ export const DOCKFLOW_META = {
   licenseUrl: 'https://github.com/minosssh1/DockFlow/blob/main/LICENSE',
 };
 
-export interface ExceptionApp {
+interface ExceptionApp {
   id: string;
   name: string;
   subtitle: string;
@@ -156,105 +156,5 @@ export const MIDDLE_CLICK_ACTIONS: {
     title: 'Скрыть окна',
     shortcut: '⌘H',
     desc: 'Аккуратно убирает приложение с экрана, не завершая его.',
-  },
-];
-
-export const LOCALES = [
-  {
-    id: 'ru',
-    label: 'Русский',
-    heading: 'Управление окнами',
-    tabs: ['Правила', 'Искл.', 'Система'] as const,
-    row1: 'Эффект Джинна в Доке',
-    row2: 'Закрывать по крестику (⌘Q)',
-    row3: 'Тактильный отклик (Haptic)',
-    exclStatus: 'В фоне',
-    sysAxLabel: 'Универсальный доступ',
-    sysAxState: 'Активен',
-    sysLangLabel: 'Язык интерфейса',
-    sysUpdLabel: 'Обновления',
-  },
-  {
-    id: 'en',
-    label: 'English',
-    heading: 'Window Rules',
-    tabs: ['Rules', 'Excl.', 'System'] as const,
-    row1: 'Genie Effect on Dock Click',
-    row2: 'Quit on Last Window Close',
-    row3: 'Force Touch Haptic Feedback',
-    exclStatus: 'Background',
-    sysAxLabel: 'Accessibility',
-    sysAxState: 'Active',
-    sysLangLabel: 'Language',
-    sysUpdLabel: 'Updates',
-  },
-  {
-    id: 'uk',
-    label: 'Українська',
-    heading: 'Керування вікнами',
-    tabs: ['Правила', 'Викл.', 'Система'] as const,
-    row1: 'Ефект Джина в Доці',
-    row2: 'Закривати по хрестику (⌘Q)',
-    row3: 'Тактильний відгук (Haptic)',
-    exclStatus: 'У фоні',
-    sysAxLabel: 'Універсальний доступ',
-    sysAxState: 'Активний',
-    sysLangLabel: 'Мова інтерфейсу',
-    sysUpdLabel: 'Оновлення',
-  },
-  {
-    id: 'zh',
-    label: '中文',
-    heading: '窗口规则',
-    tabs: ['规则', '例外', '系统'] as const,
-    row1: '点击 Dock 触发神奇效果',
-    row2: '关闭最后窗口时退出应用',
-    row3: '触控板力度反馈',
-    exclStatus: '后台运行',
-    sysAxLabel: '辅助功能权限',
-    sysAxState: '已启用',
-    sysLangLabel: '界面语言',
-    sysUpdLabel: '检查更新',
-  },
-] as const;
-
-export const INSTALL_STEPS = [
-  { num: '01', title: 'Скачайте DMG', text: 'Актуальный Universal-образ (arm64 + x86_64).' },
-  { num: '02', title: 'Перенесите в Программы', text: 'Перетащите иконку DockFlow в папку Applications.' },
-  { num: '03', title: 'Разрешите доступ', text: 'Включите DockFlow в разделе «Универсальный доступ».' },
-];
-
-export const FAQ_ITEMS = [
-  {
-    q: 'Что такое DockFlow?',
-    a: 'DockFlow — лёгкая нативная macOS-утилита на Swift, которая возвращает привычную логику работы с Dock: сворачивание окна повторным кликом с эффектом Джинна, умное завершение приложений по крестику и защиту выбранных фоновых программ.',
-  },
-  {
-    q: 'DockFlow бесплатный?',
-    a: 'Да. DockFlow полностью бесплатен и распространяется с открытым исходным кодом под лицензией MIT. Все релизы публикуются на GitHub Releases.',
-  },
-  {
-    q: 'Какие версии macOS и процессоры поддерживаются?',
-    a: 'Требуется macOS 14.0 Sonoma или новее. В одном Universal-пакете сразу собраны версии для Apple Silicon (M1/M2/M3/M4) и Intel Mac.',
-  },
-  {
-    q: 'Зачем нужен Универсальный доступ (Accessibility)?',
-    a: 'Это системное разрешение macOS, без которого ни одна утилита не может считывать позицию иконок Dock, сворачивать окна и отслеживать клик по кнопке закрытия. Доступ используется строго локально и только для управления окнами.',
-  },
-  {
-    q: 'Не потеряю ли я вкладки браузера при закрытии?',
-    a: 'Нет. Для Safari, Chrome, Arc, Edge, Firefox и других браузеров при закрытии последнего окна DockFlow отправляет корректную команду завершения (⌘Q), поэтому все открытые вкладки сохраняются.',
-  },
-  {
-    q: 'Как оставить Telegram, Discord или Spotify в фоне?',
-    a: 'Откройте панель DockFlow в строке меню, перейдите во вкладку «Исключения» и добавьте нужное приложение в список. При закрытии окна оно продолжит работать в фоне и принимать уведомления.',
-  },
-  {
-    q: 'Как работают обновления?',
-    a: 'Встроенный механизм проверяет новые релизы на GitHub, скачивает образ и автоматически проверяет контрольную сумму SHA-256 и подпись разработчика перед установкой.',
-  },
-  {
-    q: 'Сколько ресурсов тратит приложение?',
-    a: 'DockFlow построен на событийной модели (без фонового опроса процессора). В простое нагрузка на CPU составляет 0.0%, а приложение не нагружает аккумулятор MacBook.',
   },
 ];

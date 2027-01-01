@@ -28,14 +28,27 @@ function clamp01(v: number): number {
   return v < 0 ? 0 : v > 1 ? 1 : v;
 }
 
+function getDocumentTop(el: HTMLElement): number {
+  let y = 0;
+  let node: HTMLElement | null = el;
+  while (node) {
+    y += node.offsetTop;
+    node = node.offsetParent as HTMLElement | null;
+  }
+  return y;
+}
+
 interface RevealItem {
   el: HTMLElement;
+  docTop: number;
+  height: number;
   cur: number;
   target: number;
   dir: number;
   delayBias: number;
   lastOp: number;
   lastY: number;
+  willChangeActive: boolean;
 }
 
 export function App() {
@@ -65,25 +78,59 @@ export function App() {
       else if (el.classList.contains('reveal-d3')) delayBias = 0.12;
       return {
         el,
+        docTop: 0,
+        height: 0,
         cur: 0,
         target: 0,
         dir: 1,
         delayBias,
         lastOp: -1,
         lastY: 999,
+        willChangeActive: false,
       };
     });
 
+    let vh = window.innerHeight || 1;
+    let bandTop = 0;
+    let bandHeight = 0;
     let bandCur = 0;
     let bandTarget = 0;
+    let bandWillChangeActive = false;
     let lastBandStr = '';
+
     let raf = 0;
+    let measureRaf = 0;
     let lastTime = 0;
+    let isScrolling = false;
+    let scrollEndTimer = 0;
+
+    const measureLayout = () => {
+      vh = window.innerHeight || 1;
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        item.docTop = getDocumentTop(item.el);
+        item.height = item.el.offsetHeight;
+      }
+      if (bandEl) {
+        bandTop = getDocumentTop(bandEl);
+        bandHeight = bandEl.offsetHeight;
+      }
+    };
+
+    const setWillChange = (el: HTMLElement, active: boolean) => {
+      el.style.willChange = active ? 'transform, opacity' : '';
+    };
 
     const applyReveal = (item: RevealItem, value: number) => {
       const e = value * value * (3 - 2 * value);
       const y = (1 - e) * (item.dir > 0 ? 32 : -26);
       const sc = 0.988 + 0.012 * e;
+
+      const shouldPromote = value > 0.001 && value < 0.999;
+      if (shouldPromote !== item.willChangeActive) {
+        item.willChangeActive = shouldPromote;
+        setWillChange(item.el, shouldPromote);
+      }
 
       if (Math.abs(e - item.lastOp) > 0.0005 || Math.abs(y - item.lastY) > 0.05) {
         item.lastOp = e;
@@ -96,25 +143,27 @@ export function App() {
       }
     };
 
+    // Pure arithmetic — zero getBoundingClientRect() during scroll
     const readTargets = () => {
-      const vh = window.innerHeight || 1;
+      const scrollY = window.scrollY;
       for (let i = 0; i < items.length; i++) {
         const item = items[i];
-        const rect = item.el.getBoundingClientRect();
+        const top = item.docTop - scrollY;
+        const bottom = top + item.height;
 
-        let enterP = clamp01((vh * (1.03 - item.delayBias) - rect.top) / (vh * 0.30));
-        if (rect.bottom <= vh + 24 && rect.top < vh * 0.88) {
-          enterP = Math.max(enterP, clamp01((vh * 1.05 - rect.top) / (vh * 0.22)));
+        let enterP = clamp01((vh * (1.03 - item.delayBias) - top) / (vh * 0.30));
+        if (bottom <= vh + 24 && top < vh * 0.88) {
+          enterP = Math.max(enterP, clamp01((vh * 1.05 - top) / (vh * 0.22)));
         }
-        const exitP = clamp01((rect.bottom + vh * 0.06) / (vh * 0.26));
+        const exitP = clamp01((bottom + vh * 0.06) / (vh * 0.26));
 
         item.target = Math.min(enterP, exitP);
-        item.dir = rect.bottom < vh * 0.26 ? -1 : 1;
+        item.dir = bottom < vh * 0.26 ? -1 : 1;
       }
 
-      if (bandEl) {
-        const rect = bandEl.getBoundingClientRect();
-        const raw = (vh * 0.96 - rect.top) / (vh * 0.72);
+      if (bandEl && bandHeight > 0) {
+        const top = bandTop - scrollY;
+        const raw = (vh * 0.96 - top) / (vh * 0.72);
         const t = clamp01(raw);
         bandTarget = t * t * (3 - 2 * t);
       }
@@ -123,9 +172,9 @@ export function App() {
     const step = (now: number) => {
       const dt = lastTime ? Math.min(0.05, Math.max(0.001, (now - lastTime) * 0.001)) : 0.016;
       lastTime = now;
-      const alpha = 1 - Math.exp(-11 * dt);
+      const alpha = 1 - Math.exp(-12 * dt);
 
-      // READ phase
+      // Pure arithmetic READ phase
       readTargets();
 
       // WRITE phase
@@ -133,7 +182,7 @@ export function App() {
       for (let i = 0; i < items.length; i++) {
         const item = items[i];
         const diff = item.target - item.cur;
-        if (Math.abs(diff) < 0.002) {
+        if (Math.abs(diff) < 0.0015) {
           item.cur = item.target;
         } else {
           item.cur += diff * alpha;
@@ -144,11 +193,16 @@ export function App() {
 
       if (bandEl) {
         const bDiff = bandTarget - bandCur;
-        if (Math.abs(bDiff) < 0.002) {
+        if (Math.abs(bDiff) < 0.0015) {
           bandCur = bandTarget;
         } else {
           bandCur += bDiff * alpha;
           needsMore = true;
+        }
+        const bandPromote = bandCur > 0.001 && bandCur < 0.999;
+        if (bandPromote !== bandWillChangeActive) {
+          bandWillChangeActive = bandPromote;
+          setWillChange(bandEl, bandPromote);
         }
         const bandStr = bandCur.toFixed(3);
         if (bandStr !== lastBandStr) {
@@ -171,7 +225,28 @@ export function App() {
       }
     };
 
-    // Initial synchronous snap (zero flash on above-the-fold Hero elements)
+    const scheduleMeasure = () => {
+      if (!measureRaf) {
+        measureRaf = requestAnimationFrame(() => {
+          measureRaf = 0;
+          measureLayout();
+          kick();
+        });
+      }
+    };
+
+    const onScroll = () => {
+      isScrolling = true;
+      if (scrollEndTimer) window.clearTimeout(scrollEndTimer);
+      scrollEndTimer = window.setTimeout(() => {
+        isScrolling = false;
+        scrollEndTimer = 0;
+      }, 120);
+      kick();
+    };
+
+    // Initial synchronous measure + snap (zero flash on above-the-fold Hero elements)
+    measureLayout();
     readTargets();
     for (let i = 0; i < items.length; i++) {
       items[i].cur = items[i].target;
@@ -183,39 +258,63 @@ export function App() {
       bandEl.style.setProperty('--expand', lastBandStr);
     }
 
-    // rAF-throttled delegated cursor tracker for monochrome micro-dot + bloom sheen buttons
+    let disposed = false;
+    document.fonts?.ready.then(() => {
+      if (!disposed) scheduleMeasure();
+    });
+
+    const ro =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleMeasure) : null;
+    ro?.observe(document.body);
+
+    // Single rAF-throttled delegated cursor tracker for sheen buttons & optical glass edges
     let ptrRaf = 0;
     let pendingBtn: HTMLElement | null = null;
+    let pendingEdge: HTMLElement | null = null;
     let pendingX = 0;
     let pendingY = 0;
 
     const flushPointer = () => {
       ptrRaf = 0;
-      if (!pendingBtn) return;
-      const rect = pendingBtn.getBoundingClientRect();
-      pendingBtn.style.setProperty('--mx', `${(pendingX - rect.left).toFixed(1)}px`);
-      pendingBtn.style.setProperty('--my', `${(pendingY - rect.top).toFixed(1)}px`);
+      if (isScrolling) return;
+      if (pendingBtn) {
+        const rect = pendingBtn.getBoundingClientRect();
+        pendingBtn.style.setProperty('--mx', `${(pendingX - rect.left).toFixed(1)}px`);
+        pendingBtn.style.setProperty('--my', `${(pendingY - rect.top).toFixed(1)}px`);
+      }
+      if (pendingEdge) {
+        const er = pendingEdge.getBoundingClientRect();
+        pendingEdge.style.setProperty('--wx', `${(pendingX - er.left).toFixed(1)}px`);
+        pendingEdge.style.setProperty('--wy', `${(pendingY - er.top).toFixed(1)}px`);
+      }
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return;
-      const btn = (e.target as HTMLElement | null)?.closest?.('[data-sheen-btn]') as HTMLElement | null;
-      if (!btn) return;
+      if (isScrolling || e.pointerType === 'touch') return;
+      const target = e.target as HTMLElement | null;
+      const btn = target?.closest?.('[data-sheen-btn]') as HTMLElement | null;
+      const edge = target?.closest?.('[data-window-edge]') as HTMLElement | null;
+      if (!btn && !edge) return;
       pendingBtn = btn;
+      pendingEdge = edge;
       pendingX = e.clientX;
       pendingY = e.clientY;
       if (!ptrRaf) ptrRaf = requestAnimationFrame(flushPointer);
     };
 
-    window.addEventListener('scroll', kick, { passive: true });
-    window.addEventListener('resize', kick, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', scheduleMeasure, { passive: true });
     document.addEventListener('pointermove', onPointerMove, { passive: true });
 
     return () => {
+      disposed = true;
       if (raf) cancelAnimationFrame(raf);
+      if (measureRaf) cancelAnimationFrame(measureRaf);
       if (ptrRaf) cancelAnimationFrame(ptrRaf);
-      window.removeEventListener('scroll', kick);
-      window.removeEventListener('resize', kick);
+      if (scrollEndTimer) window.clearTimeout(scrollEndTimer);
+      ro?.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', scheduleMeasure);
       document.removeEventListener('pointermove', onPointerMove);
     };
   }, []);

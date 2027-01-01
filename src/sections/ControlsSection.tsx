@@ -1,16 +1,18 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { DOCKFLOW_META, MIDDLE_CLICK_ACTIONS, type MiddleClickAction } from '../data/dockflowData';
 import { localePath, useI18n } from '../i18n/I18nContext';
 import { LOCALE_LIST } from '../i18n/translations';
+import { MacAppIcon } from '../components/MacAppIcon';
+import { DockFlowLiveWindow } from '../components/DockFlowLiveWindow';
 
 type DemoAppId = 'finder' | 'safari' | 'terminal' | 'notes';
 
-const DOCK_DEMO_APPS: { id: DemoAppId; icon: string }[] = [
-  { id: 'finder', icon: '/assets/icons/finder.png' },
-  { id: 'safari', icon: '/assets/icons/safari.png' },
-  { id: 'terminal', icon: '/assets/icons/terminal.png' },
-  { id: 'notes', icon: '/assets/icons/notes.png' },
+const DOCK_DEMO_APPS: { id: DemoAppId; running: boolean }[] = [
+  { id: 'finder', running: true },
+  { id: 'safari', running: true },
+  { id: 'terminal', running: true },
+  { id: 'notes', running: false },
 ];
 
 type ToastState =
@@ -18,15 +20,27 @@ type ToastState =
   | { kind: 'selected'; actionId: MiddleClickAction }
   | { kind: 'fired'; appId: DemoAppId; actionId: MiddleClickAction };
 
+function getCtrlWaveStyle(idx: number, hovered: number | null): CSSProperties | undefined {
+  if (hovered === null) {
+    return undefined;
+  }
+  const dist = Math.abs(idx - hovered);
+  if (dist === 0) {
+    return { '--dock-scale': 1.24, '--dock-lift': '-6px', '--dock-gap': '4px' } as CSSProperties;
+  }
+  if (dist === 1) {
+    return { '--dock-scale': 1.1, '--dock-lift': '-2px', '--dock-gap': '2px' } as CSSProperties;
+  }
+  return { '--dock-scale': 1, '--dock-lift': '0px', '--dock-gap': '0px' } as CSSProperties;
+}
+
 export function ControlsSection() {
   const { locale, t } = useI18n();
   const [action, setAction] = useState<MiddleClickAction>('newWindow');
   const [toastState, setToastState] = useState<ToastState>({ kind: 'initial' });
-  const [popTab, setPopTab] = useState<'rules' | 'excl' | 'sys'>('rules');
-  const [popToggles, setPopToggles] = useState([true, true, false]);
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const activeMeta = MIDDLE_CLICK_ACTIONS.find((a) => a.id === action)!;
-  const activeLocaleEntry = LOCALE_LIST.find((l) => l.id === locale)!;
 
   const getAppName = (id: DemoAppId) => {
     switch (id) {
@@ -61,34 +75,69 @@ export function ControlsSection() {
           {t.controls.headingLine2}
         </h2>
 
-        {/* Wide card: Middle-click Dock + glass action stack */}
-        <div className="controls-wide reveal">
-          <div className="midclick-dock-box">
+        {/* Wide card: Authentic mini macOS Dock tray + glass action stack */}
+        <div className="controls-wide reveal" data-window-edge>
+          <div className="midclick-dock-box" data-window-edge>
             <div>
               <strong>{t.controls.midclickTitle}</strong>
-              <p>
-                {t.controls.midclickDesc}
-              </p>
+              <p>{t.controls.midclickDesc}</p>
             </div>
 
-            <div className="midclick-icons">
-              {DOCK_DEMO_APPS.map((app) => (
-                <button
-                  key={app.id}
-                  type="button"
-                  className="midclick-icon-btn"
-                  onClick={() => setToastState({ kind: 'fired', appId: app.id, actionId: action })}
-                  onAuxClick={(e) => {
-                    if (e.button === 1) {
-                      e.preventDefault();
-                      setToastState({ kind: 'fired', appId: app.id, actionId: action });
-                    }
-                  }}
-                >
-                  <img src={app.icon} alt="" width={44} height={44} loading="lazy" decoding="async" />
-                  <span>{getAppName(app.id)}</span>
-                </button>
-              ))}
+            <div className="ctrl-dock-wrap">
+              <div
+                className="macos-dock-tray ctrl-dock-tray"
+                onPointerLeave={() => setHoveredIdx(null)}
+              >
+                {DOCK_DEMO_APPS.slice(0, 3).map((app, idx) => {
+                  const name = getAppName(app.id);
+                  return (
+                    <button
+                      key={app.id}
+                      type="button"
+                      className="mock-dock__btn macos-dock-btn macos-dock-btn--md"
+                      style={getCtrlWaveStyle(idx, hoveredIdx)}
+                      onPointerEnter={() => setHoveredIdx(idx)}
+                      onClick={() => setToastState({ kind: 'fired', appId: app.id, actionId: action })}
+                      onAuxClick={(e) => {
+                        if (e.button === 1) {
+                          e.preventDefault();
+                          setToastState({ kind: 'fired', appId: app.id, actionId: action });
+                        }
+                      }}
+                      aria-label={name}
+                    >
+                      <span className="mock-dock__tip" aria-hidden="true">{name}</span>
+                      <MacAppIcon id={app.id} />
+                      {app.running && <span className="mock-dock__dot is-on" />}
+                    </button>
+                  );
+                })}
+                <span className="mock-dock__sep" aria-hidden="true" />
+                {DOCK_DEMO_APPS.slice(3).map((app, rawIdx) => {
+                  const idx = rawIdx + 3;
+                  const name = getAppName(app.id);
+                  return (
+                    <button
+                      key={app.id}
+                      type="button"
+                      className="mock-dock__btn macos-dock-btn macos-dock-btn--md"
+                      style={getCtrlWaveStyle(idx, hoveredIdx)}
+                      onPointerEnter={() => setHoveredIdx(idx)}
+                      onClick={() => setToastState({ kind: 'fired', appId: app.id, actionId: action })}
+                      onAuxClick={(e) => {
+                        if (e.button === 1) {
+                          e.preventDefault();
+                          setToastState({ kind: 'fired', appId: app.id, actionId: action });
+                        }
+                      }}
+                      aria-label={name}
+                    >
+                      <span className="mock-dock__tip" aria-hidden="true">{name}</span>
+                      <MacAppIcon id={app.id} />
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="midclick-toast" role="status" aria-live="polite">
@@ -123,14 +172,10 @@ export function ControlsSection() {
 
         {/* 2-column subgrid: 4-language live switcher synced with whole site */}
         <div className="controls-subgrid">
-          <div className="sub-card reveal">
+          <div className="sub-card reveal" data-window-edge>
             <div>
-              <h3>
-                {t.controls.langsTitle}
-              </h3>
-              <p>
-                {t.controls.langsDesc}
-              </p>
+              <h3>{t.controls.langsTitle}</h3>
+              <p>{t.controls.langsDesc}</p>
             </div>
 
             <div className="locale-pills" role="group" aria-label={t.controls.langTabsAria}>
@@ -148,7 +193,7 @@ export function ControlsSection() {
             </div>
 
             <div className="ota-status-card">
-              <CheckCircle2 size={18} aria-hidden="true" />
+              <CheckCircle2 size={18} strokeWidth={1.6} aria-hidden="true" />
               <div>
                 <strong>{t.controls.otaTitle}</strong>
                 <span>{t.controls.otaSubtitle.replace('{version}', DOCKFLOW_META.version)}</span>
@@ -156,102 +201,14 @@ export function ControlsSection() {
             </div>
           </div>
 
-          <div className="sub-card reveal reveal-d1">
+          <div className="sub-card reveal reveal-d1" data-window-edge>
             <div>
-              <h3>
-                {t.controls.popoverTitle}
-              </h3>
-              <p>
-                {t.controls.popoverDesc}
-              </p>
+              <h3>{t.controls.popoverTitle}</h3>
+              <p>{t.controls.popoverDesc}</p>
             </div>
 
-            <div className="popover-mock">
-              <div className="popover-head">
-                <strong>
-                  DockFlow{' '}
-                  <span>
-                    v{DOCKFLOW_META.version}
-                  </span>
-                </strong>
-                <div className="popover-tabs">
-                  <button
-                    type="button"
-                    className={`popover-tab ${popTab === 'rules' ? 'is-active' : ''}`}
-                    onClick={() => setPopTab('rules')}
-                  >
-                    {t.controls.popover.tabs[0]}
-                  </button>
-                  <button
-                    type="button"
-                    className={`popover-tab ${popTab === 'excl' ? 'is-active' : ''}`}
-                    onClick={() => setPopTab('excl')}
-                  >
-                    {t.controls.popover.tabs[1]}
-                  </button>
-                  <button
-                    type="button"
-                    className={`popover-tab ${popTab === 'sys' ? 'is-active' : ''}`}
-                    onClick={() => setPopTab('sys')}
-                  >
-                    {t.controls.popover.tabs[2]}
-                  </button>
-                </div>
-              </div>
-
-              {popTab === 'rules' &&
-                [
-                  t.controls.popover.row1,
-                  t.controls.popover.row2,
-                  t.controls.popover.row3,
-                ].map((label, idx) => (
-                  <div className="mini-toggle-row" key={idx}>
-                    <span>{label}</span>
-                    <button
-                      type="button"
-                      className={`mini-sw ${popToggles[idx] ? 'is-on' : ''}`}
-                      aria-label={label}
-                      aria-pressed={popToggles[idx]}
-                      onClick={() =>
-                        setPopToggles((prev) => prev.map((v, i) => (i === idx ? !v : v)))
-                      }
-                    />
-                  </div>
-                ))}
-
-              {popTab === 'excl' && (
-                <>
-                  <div className="mini-toggle-row">
-                    <span>Telegram</span>
-                    <span className="keycap-badge">{t.controls.popover.exclStatus}</span>
-                  </div>
-                  <div className="mini-toggle-row">
-                    <span>Discord</span>
-                    <span className="keycap-badge">{t.controls.popover.exclStatus}</span>
-                  </div>
-                  <div className="mini-toggle-row">
-                    <span>Spotify</span>
-                    <span className="keycap-badge">{t.controls.popover.exclStatus}</span>
-                  </div>
-                </>
-              )}
-
-              {popTab === 'sys' && (
-                <>
-                  <div className="mini-toggle-row">
-                    <span>{t.controls.popover.sysAxLabel}</span>
-                    <span className="keycap-badge">{t.controls.popover.sysAxState}</span>
-                  </div>
-                  <div className="mini-toggle-row">
-                    <span>{t.controls.popover.sysLangLabel}</span>
-                    <span className="keycap-badge">{activeLocaleEntry.nativeName}</span>
-                  </div>
-                  <div className="mini-toggle-row">
-                    <span>{t.controls.popover.sysUpdLabel}</span>
-                    <span className="keycap-badge">v{DOCKFLOW_META.version}</span>
-                  </div>
-                </>
-              )}
+            <div className="popover-live-card-slot">
+              <DockFlowLiveWindow variant="card" ariaLabel={t.controls.popoverTitle} />
             </div>
           </div>
         </div>
