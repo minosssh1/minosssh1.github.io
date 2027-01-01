@@ -39,7 +39,11 @@ export function MonochromeFlowCanvas({ variant = 'hero', className = '' }: Props
     const palette = CONCEPT_PALETTES[getActiveConcept()];
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isLite = document.documentElement.classList.contains('perf-lite');
-    const frameIntervalMs = isLite ? 72 : 50;
+    const isMobile =
+      document.documentElement.classList.contains('perf-mobile') ||
+      window.matchMedia('(pointer: coarse)').matches;
+    // Calm 15 FPS on capable desktops; static single-frame on mobile / perf-lite
+    const frameIntervalMs = 66;
 
     const width = 160;
     const height = 96;
@@ -85,7 +89,8 @@ export function MonochromeFlowCanvas({ variant = 'hero', className = '' }: Props
     };
 
     draw(0);
-    if (reduced) return;
+    // Zero idle CPU/GPU wakeups on reduced-motion, mobile, or low-end / non-Apple desktops
+    if (reduced || isLite || isMobile) return;
 
     const resumeIfReady = () => {
       if (visible && !scrolling && document.visibilityState === 'visible' && !raf) {

@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import '@fontsource-variable/manrope';
-import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/latin-400.css';
 import './styles/glance-dark.css';
 import './styles/concepts.css';
 import { initConcept } from './concept';

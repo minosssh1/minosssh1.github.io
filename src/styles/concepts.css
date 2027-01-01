@@ -29,7 +29,7 @@
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
   mask-composite: exclude;
-  opacity: 0.35;
+  opacity: 0;
   transition: opacity 0.36s ease;
 }
 
@@ -39,7 +39,14 @@
   }
 }
 
-html.perf-lite [data-window-edge]::before {
+@media (hover: none), (pointer: coarse) {
+  [data-window-edge]::before {
+    display: none;
+  }
+}
+
+html.perf-lite [data-window-edge]::before,
+html.perf-mobile [data-window-edge]::before {
   display: none;
 }
 
@@ -180,19 +187,33 @@ html.perf-lite [data-window-edge]::before {
 }
 
 [data-concept='air'] .dock-island {
-  background: rgba(10, 27, 41, 0.78);
+  background: rgba(10, 27, 41, 0.80);
   border: 1px solid rgba(186, 228, 250, 0.2);
-  -webkit-backdrop-filter: blur(22px) saturate(165%);
-  backdrop-filter: blur(22px) saturate(165%);
-  box-shadow: 0 14px 36px rgba(2, 10, 18, 0.56), inset 0 1px 0 rgba(218, 242, 255, 0.22);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+  backdrop-filter: blur(12px) saturate(135%);
+  box-shadow: 0 12px 28px rgba(2, 10, 18, 0.52), inset 0 1px 0 rgba(218, 242, 255, 0.22);
 }
 
 [data-concept='mist'] .dock-island {
-  background: rgba(246, 250, 253, 0.86);
+  background: rgba(246, 250, 253, 0.88);
   border: 1px solid rgba(24, 72, 108, 0.13);
-  -webkit-backdrop-filter: blur(22px) saturate(165%);
-  backdrop-filter: blur(22px) saturate(165%);
-  box-shadow: 0 14px 34px rgba(14, 52, 82, 0.14), inset 0 1px 0 #ffffff;
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+  backdrop-filter: blur(12px) saturate(135%);
+  box-shadow: 0 12px 26px rgba(14, 52, 82, 0.12), inset 0 1px 0 #ffffff;
+}
+
+@media (max-width: 780px), (hover: none) {
+  [data-concept='air'] .dock-island {
+    background: rgba(10, 27, 41, 0.88);
+    -webkit-backdrop-filter: blur(8px) saturate(120%);
+    backdrop-filter: blur(8px) saturate(120%);
+  }
+
+  [data-concept='mist'] .dock-island {
+    background: rgba(246, 250, 253, 0.90);
+    -webkit-backdrop-filter: blur(8px) saturate(120%);
+    backdrop-filter: blur(8px) saturate(120%);
+  }
 }
 
 html.perf-lite .dock-island {
@@ -1217,8 +1238,20 @@ html.perf-lite [data-concept='mist'] .dock-island {
   filter: drop-shadow(0 4px 8px rgba(18, 22, 32, 0.16));
 }
 
-html.perf-lite .mac-app-icon {
+html.perf-lite .mac-app-icon,
+html.perf-mobile .mac-app-icon {
   filter: none;
+}
+
+/* Compact shadows on constrained GPUs / mobile to limit compositor tile expansion */
+html.perf-lite[data-concept='air'] :is(.bento-card, .smart-stage-card, .exceptions-card, .controls-wide, .sub-card, .flip-card__face, .df-app),
+html.perf-mobile[data-concept='air'] :is(.bento-card, .smart-stage-card, .exceptions-card, .controls-wide, .sub-card, .flip-card__face, .df-app) {
+  box-shadow: 0 8px 20px rgba(2, 10, 18, 0.34);
+}
+
+html.perf-lite[data-concept='mist'] :is(.bento-card, .smart-stage-card, .exceptions-card, .controls-wide, .sub-card, .flip-card__face, .df-app),
+html.perf-mobile[data-concept='mist'] :is(.bento-card, .smart-stage-card, .exceptions-card, .controls-wide, .sub-card, .flip-card__face, .df-app) {
+  box-shadow: 0 8px 20px rgba(14, 52, 82, 0.10);
 }
 
 .macos-dock-tray {

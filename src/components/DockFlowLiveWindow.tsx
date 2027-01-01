@@ -261,6 +261,7 @@ export function DockFlowLiveWindow({ variant = 'hero', ariaLabel }: Props) {
   const copy = UI_COPY[locale];
 
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const rectRef = useRef<DOMRect | null>(null);
   const parallaxRaf = useRef(0);
 
   const [tab, setTab] = useState<TabId>('rules');
@@ -342,8 +343,17 @@ export function DockFlowLiveWindow({ variant = 'hero', ariaLabel }: Props) {
     window.setTimeout(() => setResetToast(false), 1600);
   };
 
+  const isParallaxDisabled = () =>
+    document.documentElement.classList.contains('perf-lite') ||
+    document.documentElement.classList.contains('perf-mobile');
+
+  const handleEnter = () => {
+    if (variant !== 'hero' || isParallaxDisabled()) return;
+    rectRef.current = wrapRef.current?.getBoundingClientRect() ?? null;
+  };
+
   const handleMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (variant !== 'hero' || e.pointerType === 'touch') return;
+    if (variant !== 'hero' || e.pointerType === 'touch' || isParallaxDisabled()) return;
     const wrap = wrapRef.current;
     if (!wrap) return;
     const clientX = e.clientX;
@@ -351,7 +361,8 @@ export function DockFlowLiveWindow({ variant = 'hero', ariaLabel }: Props) {
     if (parallaxRaf.current) return;
     parallaxRaf.current = requestAnimationFrame(() => {
       parallaxRaf.current = 0;
-      const r = wrap.getBoundingClientRect();
+      const r = rectRef.current ?? wrap.getBoundingClientRect();
+      rectRef.current = r;
       if (r.width <= 0 || r.height <= 0) return;
       const px = Math.max(-1, Math.min(1, ((clientX - r.left) / r.width - 0.5) * 2));
       const py = Math.max(-1, Math.min(1, ((clientY - r.top) / r.height - 0.5) * 2));
@@ -363,6 +374,7 @@ export function DockFlowLiveWindow({ variant = 'hero', ariaLabel }: Props) {
   };
 
   const handleLeave = () => {
+    rectRef.current = null;
     if (variant !== 'hero') return;
     const wrap = wrapRef.current;
     if (!wrap) return;
@@ -384,6 +396,7 @@ export function DockFlowLiveWindow({ variant = 'hero', ariaLabel }: Props) {
     <div
       ref={wrapRef}
       className={`df-app-wrap df-app-wrap--${variant}`}
+      onPointerEnter={handleEnter}
       onPointerMove={handleMove}
       onPointerLeave={handleLeave}
     >

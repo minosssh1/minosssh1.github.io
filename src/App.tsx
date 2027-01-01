@@ -8,20 +8,29 @@ import { ControlsSection } from './sections/ControlsSection';
 import { FaqSection } from './sections/FaqSection';
 import { FooterSection } from './sections/FooterSection';
 
+function detectPerfMobile(): boolean {
+  if (typeof window === 'undefined') return false;
+  const coarse = window.matchMedia?.('(hover: none) and (pointer: coarse)').matches ?? false;
+  const mobileUA = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  return coarse || mobileUA;
+}
+
 function detectPerfLite(): boolean {
   if (typeof window === 'undefined') return false;
   const nav = navigator as Navigator & {
     deviceMemory?: number;
     connection?: { saveData?: boolean };
   };
-  const lowCores = typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 4;
-  const lowMem = typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4;
+  const cores = typeof nav.hardwareConcurrency === 'number' ? nav.hardwareConcurrency : 8;
+  const mem = typeof nav.deviceMemory === 'number' ? nav.deviceMemory : 8;
   const saveData = nav.connection?.saveData === true;
   const reduceTransparency =
     window.matchMedia?.('(prefers-reduced-transparency: reduce)').matches ?? false;
-  const nonAppleDesktop =
-    /Windows|Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent);
-  return lowCores || lowMem || saveData || reduceTransparency || nonAppleDesktop;
+  const ua = navigator.userAgent;
+  const isAndroid = /Android/i.test(ua);
+  const nonAppleDesktop = /Windows|Linux/i.test(ua) && !isAndroid;
+  const constrainedAndroid = isAndroid && (cores <= 6 || mem <= 4);
+  return cores <= 4 || mem <= 4 || saveData || reduceTransparency || nonAppleDesktop || constrainedAndroid;
 }
 
 function clamp01(v: number): number {
@@ -40,6 +49,7 @@ function getDocumentTop(el: HTMLElement): number {
 
 interface RevealItem {
   el: HTMLElement;
+  canBeSticky: boolean;
   docTop: number;
   height: number;
   isSticky: boolean;
@@ -57,7 +67,13 @@ interface RevealItem {
 
 export function App() {
   useEffect(() => {
+    const isMobile = detectPerfMobile();
     const isLite = detectPerfLite();
+    const isConstrained = isLite || isMobile;
+
+    if (isMobile) {
+      document.documentElement.classList.add('perf-mobile');
+    }
     if (isLite) {
       document.documentElement.classList.add('perf-lite');
     }
@@ -65,13 +81,17 @@ export function App() {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const nodes = Array.from(document.querySelectorAll<HTMLElement>('.reveal'));
     const bandEl = document.getElementById('architecture');
+    const bandBgEl = bandEl?.querySelector<HTMLElement>('.band-section__bg') ?? null;
 
     if (reduced) {
       for (const el of nodes) {
         el.style.opacity = '1';
         el.style.transform = 'none';
       }
-      bandEl?.style.setProperty('--expand', '1');
+      if (bandBgEl) {
+        bandBgEl.style.opacity = '1';
+        bandBgEl.style.transform = 'none';
+      }
       return;
     }
 
@@ -82,6 +102,7 @@ export function App() {
       else if (el.classList.contains('reveal-d3')) delayBias = 0.12;
       return {
         el,
+        canBeSticky: el.classList.contains('faq-aside'),
         docTop: 0,
         height: 0,
         isSticky: false,
@@ -98,15 +119,19 @@ export function App() {
       };
     });
 
+    const settleEps = isConstrained ? 0.004 : 0.0015;
+    const dampSpeed = isConstrained ? 16 : 12;
+
     let vh = window.innerHeight || 1;
     let bandTop = 0;
     let bandHeight = 0;
     let bandCur = 0;
     let bandTarget = 0;
+    let bandLastOp = -1;
     let bandWillChangeActive = false;
-    let lastBandStr = '';
 
     let raf = 0;
+    let measureTimer = 0;
     let measureRaf = 0;
     let lastTime = 0;
     let isScrolling = false;
@@ -116,19 +141,22 @@ export function App() {
       vh = window.innerHeight || 1;
       for (let i = 0; i < items.length; i++) {
         const item = items[i];
-        const cs = getComputedStyle(item.el);
-        const parent = item.el.parentElement;
-        if (cs.position === 'sticky' && parent) {
-          item.isSticky = true;
-          item.stickyTop = parseFloat(cs.top) || 0;
-          item.parentTop = getDocumentTop(parent);
-          item.parentBottom = item.parentTop + parent.offsetHeight;
-          item.docTop = item.parentTop;
+        if (item.canBeSticky && item.el.parentElement) {
+          const cs = getComputedStyle(item.el);
+          if (cs.position === 'sticky') {
+            item.isSticky = true;
+            item.stickyTop = parseFloat(cs.top) || 0;
+            item.parentTop = getDocumentTop(item.el.parentElement);
+            item.parentBottom = item.parentTop + item.el.parentElement.offsetHeight;
+            item.docTop = item.parentTop;
+          } else {
+            item.isSticky = false;
+            item.stickyTop = 0;
+            item.parentTop = 0;
+            item.parentBottom = 0;
+            item.docTop = getDocumentTop(item.el);
+          }
         } else {
-          item.isSticky = false;
-          item.stickyTop = 0;
-          item.parentTop = 0;
-          item.parentBottom = 0;
           item.docTop = getDocumentTop(item.el);
         }
         item.height = item.el.offsetHeight;
@@ -146,7 +174,6 @@ export function App() {
     const applyReveal = (item: RevealItem, value: number) => {
       const e = value * value * (3 - 2 * value);
       const y = (1 - e) * (item.dir > 0 ? 32 : -26);
-      const sc = 0.988 + 0.012 * e;
 
       const shouldPromote = value > 0.001 && value < 0.999;
       if (shouldPromote !== item.willChangeActive) {
@@ -154,14 +181,38 @@ export function App() {
         setWillChange(item.el, shouldPromote);
       }
 
-      if (Math.abs(e - item.lastOp) > 0.0005 || Math.abs(y - item.lastY) > 0.05) {
+      if (Math.abs(e - item.lastOp) > 0.0008 || Math.abs(y - item.lastY) > 0.08) {
         item.lastOp = e;
         item.lastY = y;
         item.el.style.opacity = e.toFixed(3);
-        item.el.style.transform =
-          e > 0.999
-            ? 'translate3d(0,0,0)'
-            : `translate3d(0,${y.toFixed(1)}px,0) scale(${sc.toFixed(4)})`;
+        if (e > 0.999) {
+          item.el.style.transform = 'translate3d(0,0,0)';
+        } else if (isConstrained) {
+          item.el.style.transform = `translate3d(0,${y.toFixed(1)}px,0)`;
+        } else {
+          const sc = 0.988 + 0.012 * e;
+          item.el.style.transform = `translate3d(0,${y.toFixed(1)}px,0) scale(${sc.toFixed(4)})`;
+        }
+      }
+    };
+
+    const applyBandBg = (value: number) => {
+      if (!bandBgEl) return;
+      const shouldPromote = value > 0.001 && value < 0.999;
+      if (shouldPromote !== bandWillChangeActive) {
+        bandWillChangeActive = shouldPromote;
+        setWillChange(bandBgEl, shouldPromote);
+      }
+      if (Math.abs(value - bandLastOp) > 0.0008) {
+        bandLastOp = value;
+        const op = 0.28 + 0.72 * value;
+        bandBgEl.style.opacity = op.toFixed(3);
+        if (value > 0.999) {
+          bandBgEl.style.transform = 'scale3d(1,1,1)';
+        } else {
+          const sx = 0.955 + 0.045 * value;
+          bandBgEl.style.transform = `scale3d(${sx.toFixed(4)},1,1)`;
+        }
       }
     };
 
@@ -187,7 +238,7 @@ export function App() {
         item.dir = bottom < vh * 0.26 ? -1 : 1;
       }
 
-      if (bandEl && bandHeight > 0) {
+      if (bandBgEl && bandHeight > 0) {
         const top = bandTop - scrollY;
         const raw = (vh * 0.96 - top) / (vh * 0.72);
         const t = clamp01(raw);
@@ -198,18 +249,20 @@ export function App() {
     const step = (now: number) => {
       const dt = lastTime ? Math.min(0.05, Math.max(0.001, (now - lastTime) * 0.001)) : 0.016;
       lastTime = now;
-      const alpha = 1 - Math.exp(-12 * dt);
+      const alpha = 1 - Math.exp(-dampSpeed * dt);
 
-      // Pure arithmetic READ phase
       readTargets();
 
-      // WRITE phase
       let needsMore = false;
       for (let i = 0; i < items.length; i++) {
         const item = items[i];
         const diff = item.target - item.cur;
-        if (Math.abs(diff) < 0.0015) {
+        if (Math.abs(diff) < settleEps) {
           item.cur = item.target;
+          const e = item.cur * item.cur * (3 - 2 * item.cur);
+          if (Math.abs(e - item.lastOp) < 0.001 && !item.willChangeActive) {
+            continue;
+          }
         } else {
           item.cur += diff * alpha;
           needsMore = true;
@@ -217,24 +270,15 @@ export function App() {
         applyReveal(item, item.cur);
       }
 
-      if (bandEl) {
+      if (bandBgEl) {
         const bDiff = bandTarget - bandCur;
-        if (Math.abs(bDiff) < 0.0015) {
+        if (Math.abs(bDiff) < settleEps) {
           bandCur = bandTarget;
         } else {
           bandCur += bDiff * alpha;
           needsMore = true;
         }
-        const bandPromote = bandCur > 0.001 && bandCur < 0.999;
-        if (bandPromote !== bandWillChangeActive) {
-          bandWillChangeActive = bandPromote;
-          setWillChange(bandEl, bandPromote);
-        }
-        const bandStr = bandCur.toFixed(3);
-        if (bandStr !== lastBandStr) {
-          lastBandStr = bandStr;
-          bandEl.style.setProperty('--expand', bandStr);
-        }
+        applyBandBg(bandCur);
       }
 
       if (needsMore) {
@@ -261,6 +305,14 @@ export function App() {
       }
     };
 
+    const scheduleDebouncedMeasure = () => {
+      if (measureTimer) window.clearTimeout(measureTimer);
+      measureTimer = window.setTimeout(() => {
+        measureTimer = 0;
+        scheduleMeasure();
+      }, 120);
+    };
+
     const onScroll = () => {
       isScrolling = true;
       if (scrollEndTimer) window.clearTimeout(scrollEndTimer);
@@ -278,10 +330,9 @@ export function App() {
       items[i].cur = items[i].target;
       applyReveal(items[i], items[i].cur);
     }
-    if (bandEl) {
+    if (bandBgEl) {
       bandCur = bandTarget;
-      lastBandStr = bandCur.toFixed(3);
-      bandEl.style.setProperty('--expand', lastBandStr);
+      applyBandBg(bandCur);
     }
 
     let disposed = false;
@@ -290,10 +341,12 @@ export function App() {
     });
 
     const ro =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleMeasure) : null;
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(scheduleDebouncedMeasure)
+        : null;
     ro?.observe(document.body);
 
-    // Single rAF-throttled delegated cursor tracker for sheen buttons & optical glass edges
+    // Skip cursor-tracking listeners completely on mobile & perf-lite hardware
     let ptrRaf = 0;
     let pendingBtn: HTMLElement | null = null;
     let pendingEdge: HTMLElement | null = null;
@@ -329,19 +382,24 @@ export function App() {
     };
 
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', scheduleMeasure, { passive: true });
-    document.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('resize', scheduleDebouncedMeasure, { passive: true });
+    if (!isConstrained) {
+      document.addEventListener('pointermove', onPointerMove, { passive: true });
+    }
 
     return () => {
       disposed = true;
       if (raf) cancelAnimationFrame(raf);
       if (measureRaf) cancelAnimationFrame(measureRaf);
       if (ptrRaf) cancelAnimationFrame(ptrRaf);
+      if (measureTimer) window.clearTimeout(measureTimer);
       if (scrollEndTimer) window.clearTimeout(scrollEndTimer);
       ro?.disconnect();
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', scheduleMeasure);
-      document.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('resize', scheduleDebouncedMeasure);
+      if (!isConstrained) {
+        document.removeEventListener('pointermove', onPointerMove);
+      }
     };
   }, []);
 
