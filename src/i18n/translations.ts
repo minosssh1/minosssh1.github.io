@@ -173,7 +173,7 @@ export const TRANSLATIONS: Record<LocaleId, SiteTranslation> = {
       htmlLang: 'ru',
       title: 'DockFlow — Умный Dock и управление окнами для macOS',
       description:
-        'Нативная macOS-утилита: сворачивание окон кликом по Dock с эффектом Джинна, умное закрытие приложений без потери вкладок и защита фоновых программ.',
+        'Нативная macOS-утилита: сворачивание окон кликом по Dock с эффектом Джинна, умное завершение приложений при закрытии последнего окна и защита фоновых программ.',
     },
     nav: {
       ariaNav: 'Навигация по секциям',
@@ -236,17 +236,17 @@ export const TRANSLATIONS: Record<LocaleId, SiteTranslation> = {
     smartClose: {
       headingBefore1: 'Умное ',
       headingStrong1: 'закрытие окон',
-      headingBefore2: 'без потери ',
-      headingStrong2: 'вкладок.',
+      headingBefore2: 'с контролем ',
+      headingStrong2: 'приложений.',
       regularTag: 'обычное',
       backgroundTag: 'в фоне',
       closeWinAria: 'Закрыть последнее окно',
       closeWinTitle: 'Нажмите, чтобы закрыть окно',
       safariWinTitle: 'Safari — 8 вкладок',
-      reopenBtn: 'Открыть снова',
+      reopenBtn: 'Повторить демо',
       statusOpen: '{app} открыт — нажмите «×»',
       statusBackground: 'Окно закрыто · процесс остался в фоне',
-      statusQuit: 'Приложение завершено (⌘Q) · вкладки сохранены',
+      statusQuit: 'Приложение завершено (⌘Q)',
       excTitle: 'Список исключений',
       excDesc: 'Мессенджеры и плееры продолжают работать в фоне, даже когда все окна закрыты.',
       excBadgeOn: 'В фоне',
@@ -301,10 +301,10 @@ export const TRANSLATIONS: Record<LocaleId, SiteTranslation> = {
             'Каждое обновление сверяет контрольную сумму DMG, закреплённый сертификат DockFlow Release 2026 и флаги безопасности macOS до замены приложения.',
         },
         'session-safe': {
-          title: 'Сохраняет вкладки.',
-          subtitle: 'Безопасное закрытие браузеров через ⌘Q.',
+          title: 'Корректное завершение.',
+          subtitle: 'Завершение браузера вместо закрытия окна.',
           backText:
-            'При закрытии последнего окна Safari, Chrome, Arc или Firefox DockFlow мягко завершает приложение вместо закрытия одного окна — все вкладки восстанавливаются при следующем запуске.',
+            'При закрытии последнего окна поддерживаемого браузера DockFlow может корректно завершить его. Какие вкладки откроются снова, зависит от настроек запуска браузера.',
         },
         'native-swift': {
           title: 'Нативный Swift.',
@@ -391,8 +391,8 @@ export const TRANSLATIONS: Record<LocaleId, SiteTranslation> = {
           a: 'Это системное разрешение macOS, без которого ни одна утилита не может считывать позицию иконок Dock, сворачивать окна и отслеживать клик по кнопке закрытия. Доступ используется строго локально и только для управления окнами.',
         },
         {
-          q: 'Не потеряю ли я вкладки браузера при закрытии?',
-          a: 'Нет. Для Safari, Chrome, Arc, Edge, Firefox и других браузеров при закрытии последнего окна DockFlow отправляет корректную команду завершения (⌘Q), поэтому все открытые вкладки сохраняются.',
+          q: 'Как восстанавливаются вкладки браузера?',
+          a: 'При включённой функции завершения по крестику DockFlow может корректно завершить поддерживаемый браузер при закрытии последнего окна. Восстановление вкладок зависит от настроек запуска браузера; DockFlow не сохраняет вкладки самостоятельно.',
         },
         {
           q: 'Как оставить Telegram, Discord или Spotify в фоне?',
@@ -482,17 +482,17 @@ export const TRANSLATIONS: Record<LocaleId, SiteTranslation> = {
     smartClose: {
       headingBefore1: 'Smart ',
       headingStrong1: 'window close',
-      headingBefore2: 'without losing ',
-      headingStrong2: 'your tabs.',
+      headingBefore2: 'with a clean ',
+      headingStrong2: 'app quit.',
       regularTag: 'regular',
       backgroundTag: 'background',
       closeWinAria: 'Close last window',
       closeWinTitle: 'Click to close window',
       safariWinTitle: 'Safari — 8 tabs',
-      reopenBtn: 'Reopen',
+      reopenBtn: 'Reset demo',
       statusOpen: '{app} is open — click “×”',
       statusBackground: 'Window closed · app stays in background',
-      statusQuit: 'App quit cleanly (⌘Q) · tabs preserved',
+      statusQuit: 'App quit cleanly (⌘Q)',
       excTitle: 'Exceptions list',
       excDesc: 'Messengers and music players keep running in the background even after every window is closed.',
       excBadgeOn: 'Background',
@@ -547,10 +547,10 @@ export const TRANSLATIONS: Record<LocaleId, SiteTranslation> = {
             'Every update verifies the DMG checksum, pinned DockFlow Release 2026 certificate, and macOS security flags before replacing the app bundle.',
         },
         'session-safe': {
-          title: 'Saves your tabs.',
-          subtitle: 'Clean browser quit via ⌘Q.',
+          title: 'Graceful browser quit.',
+          subtitle: 'Quits the browser instead of its window.',
           backText:
-            'When closing the last window of Safari, Chrome, Arc, or Firefox, DockFlow sends a clean quit command so all open tabs restore next time you launch.',
+            'When you close the last window of a supported browser, DockFlow can request a normal quit. The browser’s startup settings determine which tabs reopen.',
         },
         'native-swift': {
           title: 'Native Swift.',
@@ -637,8 +637,8 @@ export const TRANSLATIONS: Record<LocaleId, SiteTranslation> = {
           a: 'macOS requires Accessibility permission for any utility to read Dock icon positions, minimize windows, and detect close-button clicks. Access is used strictly locally for window control.',
         },
         {
-          q: 'Will I lose browser tabs when closing a window?',
-          a: 'No. For Safari, Chrome, Arc, Edge, Firefox, and other browsers, closing the last window triggers a graceful quit (⌘Q) so your open tabs are restored next time.',
+          q: 'How are browser tabs restored?',
+          a: 'With Quit on Close enabled, DockFlow can request a normal quit when you close the last window of a supported browser. The browser’s startup settings determine which tabs reopen; DockFlow does not save tabs itself.',
         },
         {
           q: 'How do I keep Telegram, Discord, or Spotify running?',
@@ -665,7 +665,7 @@ export const TRANSLATIONS: Record<LocaleId, SiteTranslation> = {
       htmlLang: 'uk',
       title: 'DockFlow — Розумний Dock і керування вікнами для macOS',
       description:
-        'Нативна macOS-утиліта: згортання вікон кліком по Dock з ефектом Джина, розумне закриття застосунків без втрати вкладок і захист фонових програм.',
+        'Нативна macOS-утиліта: згортання вікон кліком по Dock з ефектом Джина, розумне завершення застосунків при закритті останнього вікна й захист фонових програм.',
     },
     nav: {
       ariaNav: 'Навігація по секціях',
@@ -728,17 +728,17 @@ export const TRANSLATIONS: Record<LocaleId, SiteTranslation> = {
     smartClose: {
       headingBefore1: 'Розумне ',
       headingStrong1: 'закриття вікон',
-      headingBefore2: 'без втрати ',
-      headingStrong2: 'вкладок.',
+      headingBefore2: 'з контролем ',
+      headingStrong2: 'застосунків.',
       regularTag: 'звичайне',
       backgroundTag: 'у фоні',
       closeWinAria: 'Закрити останнє вікно',
       closeWinTitle: 'Натисніть, щоб закрити вікно',
       safariWinTitle: 'Safari — 8 вкладок',
-      reopenBtn: 'Відкрити знову',
+      reopenBtn: 'Повторити демо',
       statusOpen: '{app} відкритий — натисніть «×»',
       statusBackground: 'Вікно закрито · процес залишився у фоні',
-      statusQuit: 'Застосунок завершено (⌘Q) · вкладки збережено',
+      statusQuit: 'Застосунок завершено (⌘Q)',
       excTitle: 'Список винятків',
       excDesc: 'Месенджери та плеєри продовжують працювати у фоні, навіть коли всі вікна закриті.',
       excBadgeOn: 'У фоні',
@@ -793,10 +793,10 @@ export const TRANSLATIONS: Record<LocaleId, SiteTranslation> = {
             'Кожне оновлення звіряє контрольну суму DMG, закріплений сертифікат DockFlow Release 2026 і прапорці безпеки macOS до заміни застосунку.',
         },
         'session-safe': {
-          title: 'Зберігає вкладки.',
-          subtitle: 'Безпечне закриття браузерів через ⌘Q.',
+          title: 'Коректне завершення.',
+          subtitle: 'Завершення браузера замість закриття вікна.',
           backText:
-            'При закритті останнього вікна Safari, Chrome, Arc або Firefox DockFlow м’яко завершує програму замість закриття одного вікна — усі вкладки відновлюються під час наступного запуску.',
+            'При закритті останнього вікна підтримуваного браузера DockFlow може коректно завершити його. Які вкладки відкриються знову, залежить від налаштувань запуску браузера.',
         },
         'native-swift': {
           title: 'Нативний Swift.',
@@ -883,8 +883,8 @@ export const TRANSLATIONS: Record<LocaleId, SiteTranslation> = {
           a: 'Це системний дозвіл macOS, без якого жодна утиліта не може зчитувати позицію іконок Dock, згортати вікна й відстежувати клік по кнопці закриття. Доступ використовується строго локально лише для керування вікнами.',
         },
         {
-          q: 'Чи не втрачу я вкладки браузера при закритті?',
-          a: 'Ні. Для Safari, Chrome, Arc, Edge, Firefox та інших браузерів при закритті останнього вікна DockFlow надсилає коректну команду завершення (⌘Q), тому всі відкриті вкладки зберігаються.',
+          q: 'Як відновлюються вкладки браузера?',
+          a: 'Якщо ввімкнено завершення по хрестику, DockFlow може коректно завершити підтримуваний браузер при закритті останнього вікна. Відновлення вкладок залежить від налаштувань запуску браузера; DockFlow не зберігає вкладки самостійно.',
         },
         {
           q: 'Як залишити Telegram, Discord або Spotify у фоні?',
@@ -911,7 +911,7 @@ export const TRANSLATIONS: Record<LocaleId, SiteTranslation> = {
       htmlLang: 'zh-Hans',
       title: 'DockFlow — 智能 macOS Dock 与窗口管理工具',
       description:
-        '轻量原生 macOS 工具：再次点击 Dock 图标即可触发神奇效果最小化窗口，关闭最后窗口时自动退出应用并保留标签页，支持后台白名单保护。',
+        '轻量原生 macOS 工具：再次点击 Dock 图标即可触发神奇效果最小化窗口，关闭最后一个窗口时可自动退出应用，并支持后台应用白名单。',
     },
     nav: {
       ariaNav: '分区导航',
@@ -974,17 +974,17 @@ export const TRANSLATIONS: Record<LocaleId, SiteTranslation> = {
     smartClose: {
       headingBefore1: '智能',
       headingStrong1: '关闭窗口',
-      headingBefore2: '不丢失',
-      headingStrong2: '标签页。',
+      headingBefore2: '灵活控制',
+      headingStrong2: '应用退出。',
       regularTag: '普通应用',
       backgroundTag: '后台运行',
       closeWinAria: '关闭最后一个窗口',
       closeWinTitle: '点击关闭窗口',
       safariWinTitle: 'Safari — 8 个标签页',
-      reopenBtn: '重新打开',
+      reopenBtn: '重置演示',
       statusOpen: '{app} 已打开 — 点击“×”',
       statusBackground: '窗口已关闭 · 进程保留在后台',
-      statusQuit: '应用已退出 (⌘Q) · 标签页已保留',
+      statusQuit: '应用已正常退出 (⌘Q)',
       excTitle: '例外列表',
       excDesc: '即时通讯和音乐播放器在关闭所有窗口后仍会保持后台运行。',
       excBadgeOn: '后台运行',
@@ -1039,10 +1039,10 @@ export const TRANSLATIONS: Record<LocaleId, SiteTranslation> = {
             '每次更新在替换应用前，都会校验 DMG 校验和、固定的 DockFlow Release 2026 证书及 macOS 安全标识。',
         },
         'session-safe': {
-          title: '保留标签页。',
-          subtitle: '通过 ⌘Q 安全退出浏览器。',
+          title: '正常退出浏览器。',
+          subtitle: '退出浏览器而非仅关闭窗口。',
           backText:
-            '关闭 Safari、Chrome、Arc 或 Firefox 的最后一个窗口时，DockFlow 会发送退出命令而非仅关掉窗口，下次启动即可恢复所有标签页。',
+            '关闭受支持浏览器的最后一个窗口时，DockFlow 可以请求正常退出浏览器。下次启动时重新打开哪些标签页，取决于浏览器的启动设置。',
         },
         'native-swift': {
           title: '原生 Swift。',
@@ -1129,8 +1129,8 @@ export const TRANSLATIONS: Record<LocaleId, SiteTranslation> = {
           a: 'macOS 要求工具拥有辅助功能权限才能读取 Dock 图标位置、最小化窗口并响应关闭按钮点击。该权限仅在本地用于窗口管理。',
         },
         {
-          q: '关闭窗口会丢失浏览器标签页吗？',
-          a: '不会。对于 Safari、Chrome、Arc、Edge、Firefox 等浏览器，关闭最后一个窗口会发送优雅退出（⌘Q）指令，下次打开时会恢复全部标签页。',
+          q: '浏览器标签页如何恢复？',
+          a: '启用关闭窗口时退出应用功能后，关闭受支持浏览器的最后一个窗口时，DockFlow 可以请求正常退出。标签页是否恢复取决于浏览器的启动设置；DockFlow 本身不会保存标签页。',
         },
         {
           q: '如何让 Telegram、Discord 或 Spotify 保持后台运行？',

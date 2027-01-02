@@ -64,7 +64,7 @@ const UI_COPY: Record<
     tabs: ['Правила', 'Исключения', 'Система'],
     rules: {
       genie: ['Эффект Джинна в Dock', 'Повторный клик плавно сворачивает окно'],
-      quit: ['Завершать по крестику (⌘Q)', 'Вкладки и сессии браузера сохраняются'],
+      quit: ['Завершать по крестику (⌘Q)', 'Завершение при закрытии последнего окна'],
       haptic: ['Тактильный отклик', 'Вибрация Force Touch при действиях в Dock'],
       clip: ['Автокопирование скриншотов', 'Новые снимки экрана сразу в буфер (⌘V)'],
       pause: ['Пауза DockFlow', 'Временное отключение с автовозвратом'],
@@ -109,7 +109,7 @@ const UI_COPY: Record<
     tabs: ['Rules', 'Exclusions', 'System'],
     rules: {
       genie: ['Genie Effect in Dock', 'Clicking the active icon smoothly minimizes'],
-      quit: ['Quit on Close Button (⌘Q)', 'Tabs and browser sessions are preserved'],
+      quit: ['Quit on Close Button (⌘Q)', 'Quit when the last window closes'],
       haptic: ['Haptic Feedback', 'Force Touch feedback on Dock actions'],
       clip: ['Auto-Copy Screenshots', 'New captures go straight to clipboard (⌘V)'],
       pause: ['Pause DockFlow', 'Temporarily pause with auto-resume'],
@@ -154,7 +154,7 @@ const UI_COPY: Record<
     tabs: ['Правила', 'Винятки', 'Система'],
     rules: {
       genie: ['Ефект Джина у Dock', 'Повторний клік плавно згортає вікно'],
-      quit: ['Завершувати хрестиком (⌘Q)', 'Вкладки та сесії браузера зберігаються'],
+      quit: ['Завершувати хрестиком (⌘Q)', 'Завершення при закритті останнього вікна'],
       haptic: ['Тактильний відгук', 'Вібрація Force Touch для дій у Dock'],
       clip: ['Автокопіювання знімків', 'Нові скріншоти одразу в буфер (⌘V)'],
       pause: ['Пауза DockFlow', 'Тимчасове вимкнення з автовідновленням'],
@@ -199,7 +199,7 @@ const UI_COPY: Record<
     tabs: ['规则', '例外', '系统'],
     rules: {
       genie: ['Dock 神奇效果', '再次点击当前图标平滑最小化窗口'],
-      quit: ['关闭按钮退出 (⌘Q)', '保留浏览器标签页和会话状态'],
+      quit: ['关闭按钮退出 (⌘Q)', '关闭最后一个窗口时退出应用'],
       haptic: ['触觉反馈', '操作 Dock 时触发 Force Touch 反馈'],
       clip: ['自动复制截图', '新截图和录屏自动放入剪贴板 (⌘V)'],
       pause: ['暂停 DockFlow', '临时暂停功能并支持自动恢复'],
